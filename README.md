@@ -1,40 +1,54 @@
 # Power Systems Toolkit
 
-An open-source Python toolkit for transparent, testable power-systems calculations.
+[![Tests](https://github.com/4nr85ckydb-sys/power-systems-toolkit/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/4nr85ckydb-sys/power-systems-toolkit/actions/workflows/tests.yml)
+![Python 3.10–3.13](https://img.shields.io/badge/tested%20Python-3.10%20%E2%80%93%203.13-blue)
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Status:** Early development (v0.1.0). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
+An open-source Python toolkit for transparent, testable power-systems calculations. Built for electrical engineering students and engineers who want to check common calculations and understand the underlying assumptions.
+
+> **Status:** v0.1.0 (early development). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
 
 ## Current features
 
-- Balanced three-phase power: apparent power, active power, reactive power, and power factor.
-- Three-phase voltage drop using user-supplied per-phase resistance and reactance.
-- Power-factor correction capacitor-bank sizing.
-- Transformer loading and percentage loading.
+| Calculation | Function | Output |
+|---|---|---|
+| Balanced three-phase power | `three_phase_power` | VA, W, var, power factor |
+| Three-phase voltage drop | `voltage_drop_3ph` | V, % |
+| Power-factor correction | `capacitor_bank_kvar` | kvar |
+| Transformer loading | `transformer_loading_percent` | % |
 
-All calculations use SI units. Function docstrings state assumptions and input units.
+Inputs and units are documented in function docstrings. The core library has no third-party runtime dependencies.
 
 ## Quick start
 
-Requires Python 3.10 or later.
+Requires Python 3.10 or later. Automated tests run on Python 3.10–3.13.
 
 ```bash
+git clone https://github.com/4nr85ckydb-sys/power-systems-toolkit.git
+cd power-systems-toolkit
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
+# Windows (Command Prompt): .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 
-pip install -e ".[dev]"
-pytest
+python -m pip install -e ".[dev]"
+python -m pytest
 ```
 
-## Example
+For only the calculation library, use `python -m pip install .` instead. The project is not currently published to PyPI.
+
+## Worked example
+
+Estimate the power and voltage drop of a balanced 400 V, 100 A three-phase load at 0.9 power factor, size ideal power-factor correction for a separate 100 kW load, and check transformer loading:
 
 ```python
-from power_systems_toolkit import three_phase_power, voltage_drop_3ph
+from power_systems_toolkit import (
+    three_phase_power,
+    voltage_drop_3ph,
+    capacitor_bank_kvar,
+    transformer_loading_percent,
+)
 
 power = three_phase_power(voltage_v=400, current_a=100, power_factor=0.9)
-print(power)  # active_power_w, reactive_power_var, apparent_power_va
-
 drop = voltage_drop_3ph(
     current_a=100,
     length_km=0.1,
@@ -43,27 +57,48 @@ drop = voltage_drop_3ph(
     power_factor=0.9,
     voltage_v=400,
 )
-print(drop.voltage_drop_v, drop.voltage_drop_percent)
+capacitor = capacitor_bank_kvar(active_power_kw=100, initial_pf=0.8, target_pf=0.95)
+loading = transformer_loading_percent(rated_kva=500, load_kva=375)
+
+print(f"Active power: {power.active_power_w / 1000:.2f} kW")
+print(f"Apparent power: {power.apparent_power_va / 1000:.2f} kVA")
+print(f"Reactive power: {power.reactive_power_var / 1000:.2f} kvar")
+print(f"Voltage drop: {drop.voltage_drop_v:.2f} V ({drop.voltage_drop_percent:.2f}%)")
+print(f"Ideal capacitor bank: {capacitor:.2f} kvar")
+print(f"Transformer loading: {loading:.1f}%")
+```
+
+Expected output:
+
+```text
+Active power: 62.35 kW
+Apparent power: 69.28 kVA
+Reactive power: 30.20 kvar
+Voltage drop: 3.72 V (0.93%)
+Ideal capacitor bank: 42.13 kvar
+Transformer loading: 75.0%
 ```
 
 ## Engineering conventions and limitations
 
-- Three-phase formulas assume a balanced system and line-to-line RMS voltage.
-- Voltage-drop calculation uses the approximate balanced three-phase expression:
-  `sqrt(3) * I * L * (R*cos(phi) + X*sin(phi))`.
+- Three-phase formulas assume a balanced system and line-to-line RMS voltage. Reactive power is reported as a magnitude.
+- Voltage drop uses the approximate balanced, lagging-power-factor expression: `sqrt(3) * I * L * (R*cos(phi) + X*sin(phi))`.
 - `R` and `X` are per-phase ohms per kilometre; `L` is one-way route length in kilometres.
-- Positive power factor is assumed; leading/lagging sign convention is not yet modeled.
+- Ideal capacitor-bank sizing assumes constant active power; it does not account for harmonics, detuning, voltage variation, or discrete bank steps.
+- Transformer loading is the ratio of supplied load kVA to nameplate rated kVA, not a thermal or overload study.
 - The package does not select cable sizes, determine ampacity, calculate fault levels, or certify compliance.
-- Validate inputs against the actual system, installation method, temperature, conductor material, and governing standards.
+- Validate inputs against actual equipment, installation method, temperature, conductor material, and governing standards.
 
 ## Roadmap
 
 - [x] Core formulas and input validation
-- [x] Automated unit tests
+- [x] Automated unit tests and GitHub Actions CI
+- [x] Worked examples for all four calculations
 - [ ] CLI and CSV/Excel reporting
 - [ ] Cable ampacity and derating workflow (with cited standards/data)
 - [ ] Short-circuit calculations with clearly stated network assumptions
-- [ ] Documentation examples and CI
+
+See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## Contributing
 
