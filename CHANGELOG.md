@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0
+
+- Added source and transformer impedance conversion and symmetrical three-phase fault current for radial circuits.
+- Added a runnable feeder sensitivity study and a per-unit benchmark.
+- Expanded tests for fault inputs, reactive power and transformer loading.
+- The simplified model excludes protection coordination and IEC 60909 verification.
+
 ## v0.1.0
 
 Initial alpha version of Power Systems Toolkit.

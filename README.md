@@ -6,7 +6,7 @@
 
 An open-source Python toolkit for transparent, testable power-systems calculations. Built for electrical engineering students and engineers who want to check common calculations and understand the underlying assumptions.
 
-> **Status:** v0.1.0 (early development). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
+> **Status:** v0.2.0 (early development). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
 
 ## Current features
 
@@ -16,6 +16,8 @@ An open-source Python toolkit for transparent, testable power-systems calculatio
 | Three-phase voltage drop | `voltage_drop_3ph` | V, % |
 | Power-factor correction | `capacitor_bank_kvar` | kvar |
 | Transformer loading | `transformer_loading_percent` | % |
+| Source and transformer impedances | `source_impedance_ohm`, `transformer_impedance_ohm` | Complex Ω per phase |
+| Radial three-phase bolted fault | `fault_3ph` | Ω, RMS A, MVA |
 
 Inputs and units are documented in function docstrings. The core library has no third-party runtime dependencies.
 
@@ -35,6 +37,18 @@ python -m pytest
 ```
 
 For only the calculation library, use `python -m pip install .` instead. The project is not currently published to PyPI.
+
+## Three-phase fault study
+
+How does fault location affect current? In this illustrative 400 V network,
+the transformer bus sees **22.55 kA** and the end of a 100 m feeder sees
+**8.31 kA**. Run the distance sweep after installation.
+
+```bash
+python examples/radial_fault_study.py
+```
+
+[Review the single-line diagram, assumptions and per-unit check](docs/short_circuit_analysis.md).
 
 ## Worked example
 
@@ -86,7 +100,8 @@ Transformer loading: 75.0%
 - `R` and `X` are per-phase ohms per kilometre; `L` is one-way route length in kilometres.
 - Ideal capacitor-bank sizing assumes constant active power; it does not account for harmonics, detuning, voltage variation, or discrete bank steps.
 - Transformer loading is the ratio of supplied load kVA to nameplate rated kVA, not a thermal or overload study.
-- The package does not select cable sizes, determine ampacity, calculate fault levels, or certify compliance.
+- The package does not select cable sizes, determine ampacity, or certify compliance.
+- Fault calculations assume one source and a common voltage base. They exclude motor contributions, earth faults, peak duty and IEC 60909 corrections.
 - Validate inputs against actual equipment, installation method, temperature, conductor material, and governing standards.
 
 ## Roadmap
@@ -96,7 +111,7 @@ Transformer loading: 75.0%
 - [x] Worked examples for all four calculations
 - [ ] CLI and CSV/Excel reporting
 - [ ] Cable ampacity and derating workflow (with cited standards/data)
-- [ ] Short-circuit calculations with clearly stated network assumptions
+- [x] Balanced three-phase radial fault study with a per-unit check
 
 See [CHANGELOG.md](CHANGELOG.md) for version history.
 

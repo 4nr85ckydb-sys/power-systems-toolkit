@@ -47,3 +47,16 @@ def test_voltage_drop_rejects_invalid_power_factor():
 def test_target_power_factor_must_be_higher():
     with pytest.raises(ValueError):
         capacitor_bank_kvar(100, 0.95, 0.9)
+
+
+def test_power_triangle_and_unity_pf():
+    result = three_phase_power(400, 100, 0.8)
+    assert result.reactive_power_var == pytest.approx(41569.2194)
+    assert three_phase_power(400, 100, 1).reactive_power_var == 0
+
+
+def test_transformer_boundaries():
+    assert transformer_loading_percent(500, 0) == 0
+    assert transformer_loading_percent(500, 600) == 120
+    with pytest.raises(ValueError):
+        transformer_loading_percent(500, -1)
