@@ -34,7 +34,7 @@
       <div>
         <h1>IEEE 14-bus system</h1>
         <div class="muted">
-          14 buses &nbsp;·&nbsp; 20 branches &nbsp;·&nbsp; 100 MVA base
+          Newton–Raphson &nbsp;·&nbsp; 20 branches &nbsp;·&nbsp; 100 MVA base
         </div>
       </div>
       <div class="actions">
@@ -47,10 +47,20 @@
       <section class="panel map">
         <div class="top">
           <h2 data-icon="network">Single-line diagram</h2>
-          <span id="status" role="status"></span>
+          <div class="tools">
+            <select id="layer" aria-label="Bus annotations">
+              <option>Voltage</option>
+              <option>Angle</option>
+              <option>Net MW</option></select
+            ><button
+              id="expand"
+              aria-label="Expand diagram"
+              title="Expand diagram"
+              data-icon="expand"
+            ></button>
+          </div>
         </div>
         <div id="canvas">
-          <span id="readout"></span>
           <svg
             id="diagram"
             viewBox="0 0 900 440"
@@ -62,14 +72,20 @@
             ><button id="plus" aria-label="Zoom in">+</button>
           </div>
         </div>
+        <div id="readout" aria-live="polite"></div>
         <div class="legend">
           <span><i></i>Slack</span><span><i></i>PV</span><span><i></i>PQ</span
+          ><span data-icon="gen">Machine</span
+          ><span data-icon="demand">Load</span
           ><span data-icon="transform">Transformer</span
-          ><span data-icon="flow">Active power</span>
+          ><span data-icon="flow">MW flow</span>
         </div>
       </section>
       <section class="panel settings">
-        <div class="top"><h2 data-icon="sliders">Study settings</h2></div>
+        <div class="top">
+          <h2 data-icon="sliders">Study settings</h2>
+          <span id="status" role="status"></span>
+        </div>
         <form id="form">
           <div class="switch">
             <button type="button" id="load">Load flow</button
@@ -90,6 +106,13 @@
         </form>
       </section>
     </div>
+    <section class="panel profile">
+      <div class="top">
+        <h2 data-icon="wave">Voltage profile</h2>
+        <span id="range"></span>
+      </div>
+      <div id="bars"></div>
+    </section>
     <section class="panel results">
       <div class="top">
         <h2 data-icon="table">Study results</h2>
@@ -110,10 +133,13 @@
       active and reactive demands together.
     </p>
     <p>
-      The arrows show active power direction. The voltage labels are per unit.
-      Slack sets the reference, PV holds active power and voltage, and PQ
-      specifies demand. The balanced AC solver uses Newton–Raphson with a 10⁻⁹
-      pu tolerance and fixed bus types.
+      Select a line to inspect both terminal powers, impedance and losses.
+      Positive terminal power flows into the branch. Switch the annotations
+      between voltage, angle and net active injection. Arrows show real power
+      direction. The diagram and profile show prefault values in fault mode. The
+      orange bolt marks the fault location. Slack sets the reference, PV holds
+      active power and voltage, and PQ specifies demand. The balanced AC solver
+      uses Newton–Raphson with a 10⁻⁹ pu tolerance and fixed bus types.
     </p>
     <p>
       Fault analysis uses the last solved voltage and illustrative, editable

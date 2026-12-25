@@ -224,11 +224,6 @@ footer {
   cursor: pointer;
   outline: none;
 }
-#diagram g[role]:focus-visible rect,
-#diagram g[role]:hover rect {
-  stroke: #1463ed;
-  stroke-width: 3;
-}
 .zoom {
   position: absolute;
   bottom: 12px;
@@ -524,42 +519,273 @@ dialog::backdrop {
     font-size: 16px;
   }
 }
-.compact,
-#readout {
+body {
+  background: #f2f5f9;
+}
+nav,
+main {
+  width: min(1500px, 95%);
+}
+nav {
+  height: 62px;
+}
+.heading {
+  margin: 20px 0;
+}
+#metrics {
+  padding: 16px 0;
+}
+.layout {
+  gap: 16px;
+  margin: 16px 0;
+  grid-template-columns: minmax(0, 1fr) 345px;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tools select,
+.tools button {
+  margin: 0;
+  height: 35px;
+  font-size: 14px;
+}
+.tools select {
+  width: 116px;
+  padding: 0 11px;
+}
+#expand {
+  width: 36px;
+  padding: 0;
+  font-size: 22px;
+}
+#canvas {
+  background:
+    radial-gradient(#27405a 1px, transparent 1px) center/20px 20px,
+    #101f34;
+  min-height: clamp(410px, 36vw, 630px);
+}
+.wire {
+  color: #8da8c6;
+}
+.linked {
+  color: #57d4ff;
+}
+.wire:hover,
+.wire:focus-visible,
+.hot {
+  color: #ffcd71;
+}
+.wire:hover .conductor,
+.wire:focus-visible .conductor,
+.hot .conductor {
+  stroke-width: 5;
+}
+.node:hover .bar,
+.node:focus-visible .bar {
+  stroke: white;
+  stroke-width: 12;
+}
+.buslabel,
+.compact {
+  paint-order: stroke;
+  stroke: #101f34;
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+.compact {
   display: none;
 }
-@media (max-width: 700px) {
-  .compact {
-    display: block;
+.zoom {
+  border: 1px solid #40516a;
+  bottom: 9px;
+  right: 9px;
+}
+.zoom button {
+  color: #eef5ff;
+  background: #1a304c;
+}
+.zoom button:hover {
+  background: #294d76;
+}
+#fit {
+  border-color: #40516a;
+}
+#readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: #142740;
+  color: #b5c8df;
+  font-size: 13px;
+  min-height: 72px;
+  border-top: 1px solid #33445e;
+  flex-wrap: wrap;
+  padding: 10px;
+  gap: 10px;
+}
+#readout b {
+  display: block;
+  color: white;
+  font-size: 15px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+#readout span:first-child b {
+  color: #72d9ff;
+}
+.legend {
+  gap: 16px;
+  padding: 12px 18px;
+  justify-content: center;
+}
+.legend span {
+  gap: 5px;
+}
+.legend i {
+  width: 5px;
+  height: 14px;
+}
+.expanded {
+  overflow: hidden;
+}
+.expanded .map {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  border-radius: 0;
+  overflow: auto;
+}
+.expanded #canvas {
+  min-height: 210px;
+}
+.profile {
+  margin-bottom: 16px;
+}
+#range {
+  color: #48627f;
+  font-size: 14px;
+}
+#bars {
+  display: flex;
+  padding: 14px 15px;
+  overflow: auto;
+  align-items: end;
+}
+#bars button {
+  flex: 1;
+  border: none;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  color: #455b78;
+  font-variant-numeric: tabular-nums;
+  padding: 6px;
+}
+#bars span {
+  font-weight: 500;
+}
+#bars i {
+  width: 55%;
+  background: #8cb9ff;
+  border-radius: 4px 4px 0 0;
+}
+#bars .chosen {
+  color: #1553bc;
+  background: #eef5ff;
+}
+#bars .chosen i,
+#bars button:hover i {
+  background: #1863e8;
+}
+.settings .top {
+  padding-inline: 16px;
+}
+.settings form {
+  gap: 19px;
+}
+.settings #message {
+  color: #864c00;
+}
+#status {
+  font-size: 12px;
+}
+tr:hover {
+  background: #f4f8fd;
+}
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 1fr;
   }
-  .detail {
-    display: none;
+  #canvas {
+    min-height: 53vw;
   }
-  #diagram g[role] rect:last-of-type {
-    fill: var(--bus);
+  .settings form {
+    gap: 14px;
   }
-  #diagram g[role] rect + path {
-    display: none;
-  }
-  #readout {
-    display: block;
-    position: absolute;
-    bottom: 7px;
-    left: 9px;
-    font-size: 14px;
-    font-weight: 600;
-  }
+}
+@media (max-width: 720px) {
   .map .top {
-    flex-wrap: wrap;
+    padding: 8px 10px;
     height: auto;
-    padding: 10px;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 5px;
   }
   .map h2 svg {
     display: none;
   }
-  #status {
+  .tools select {
+    width: 99px;
+    font-size: 13px;
+  }
+  .tools {
+    gap: 5px;
+  }
+  #canvas {
+    min-height: 70vw;
+  }
+  #diagram {
+    height: calc(100% - 33px);
+  }
+  .zoom {
+    bottom: 5px;
+  }
+  .legend {
+    gap: 10px;
+    padding: 10px;
+  }
+  #readout {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    padding: 12px 18px;
+  }
+  #readout span {
     font-size: 12px;
-    padding: 4px 6px;
+  }
+  #readout b {
+    font-size: 14px;
+  }
+  #bars {
+    padding: 12px 6px;
+  }
+  #bars button {
+    padding: 4px 0;
+    min-width: 20px;
+  }
+  #bars span {
+    display: none;
+  }
+  #range {
+    font-size: 12px;
+  }
+  #diagram:not(.magnified) .compact {
+    display: block;
+  }
+  #diagram:not(.magnified) .buslabel {
+    display: none;
+  }
+  #diagram:not(.magnified) .bar {
+    stroke-width: 13;
   }
 }

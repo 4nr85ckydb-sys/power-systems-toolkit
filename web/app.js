@@ -1,5 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const icons = {
+  expand: "M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5",
+  gen: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M5 12Q8 4 12 12T19 12",
+  demand: "M12 2v10M6 12h12l-6 10z",
   book: "M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21",
   git: "M6 7v10M6 14Q18 14 18 7M3 4a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 20a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 4a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
   reset: "M4 10a8 8 0 1 1 1 7M4 4v6h6",
@@ -23,22 +26,6 @@ document
   .forEach((e) => e.insertAdjacentHTML("afterbegin", icon(e.dataset.icon)));
 const [original, lines] = ieee,
   types = ["", "PQ", "PV", "Slack"];
-const coords = [
-  [92, 72],
-  [92, 215],
-  [92, 355],
-  [305, 290],
-  [305, 72],
-  [504, 72],
-  [501, 352],
-  [305, 394],
-  [677, 317],
-  [677, 193],
-  [504, 193],
-  [667, 52],
-  [813, 122],
-  [813, 275],
-];
 let data,
   flow,
   selected,
@@ -48,44 +35,241 @@ let data,
   amps,
   rows,
   zoom = 1,
-  cx = 450,
-  cy = 220,
+  cx = 550,
+  cy = 290,
   params,
   kind;
 const fmt = (x, n = 3) => Number(x).toFixed(n);
+// Each route runs from the first terminal in case.js to the second.
+// Vertical bars have separate attachment points for parallel paths.
+const coords = [
+  [105, 120],
+  [105, 300],
+  [105, 480],
+  [360, 350],
+  [360, 120],
+  [600, 120],
+  [600, 490],
+  [360, 490],
+  [825, 350],
+  [825, 240],
+  [600, 240],
+  [825, 120],
+  [1010, 120],
+  [1010, 350],
+];
+const paths = [
+  [
+    [105, 142],
+    [181, 142],
+    [181, 273],
+    [105, 273],
+  ],
+  [
+    [105, 103],
+    [360, 103],
+  ],
+  [
+    [105, 326],
+    [181, 326],
+    [181, 452],
+    [105, 452],
+  ],
+  [
+    [105, 300],
+    [265, 300],
+    [265, 350],
+    [360, 350],
+  ],
+  [
+    [105, 287],
+    [231, 287],
+    [231, 138],
+    [360, 138],
+  ],
+  [
+    [105, 480],
+    [268, 480],
+    [268, 377],
+    [360, 377],
+  ],
+  [
+    [360, 325],
+    [435, 325],
+    [435, 143],
+    [360, 143],
+  ],
+  [
+    [360, 371],
+    [472, 371],
+    [472, 490],
+    [600, 490],
+  ],
+  [
+    [360, 350],
+    [825, 350],
+  ],
+  [
+    [360, 91],
+    [600, 91],
+  ],
+  [
+    [600, 145],
+    [675, 145],
+    [675, 210],
+    [600, 210],
+  ],
+  [
+    [600, 120],
+    [825, 120],
+  ],
+  [
+    [600, 96],
+    [684, 96],
+    [684, 33],
+    [937, 33],
+    [937, 88],
+    [1010, 88],
+  ],
+  [
+    [600, 510],
+    [360, 510],
+  ],
+  [
+    [600, 480],
+    [745, 480],
+    [745, 374],
+    [825, 374],
+  ],
+  [
+    [825, 330],
+    [904, 330],
+    [904, 240],
+    [825, 240],
+  ],
+  [
+    [825, 350],
+    [1010, 350],
+  ],
+  [
+    [825, 240],
+    [600, 240],
+  ],
+  [
+    [825, 103],
+    [1010, 103],
+  ],
+  [
+    [1010, 145],
+    [950, 145],
+    [950, 318],
+    [1010, 318],
+  ],
+];
+let lineIndex = -1,
+  layer = "Voltage";
+function inspect() {
+  for (const btn of $("bars").children)
+    btn.classList.toggle("chosen", +btn.dataset.id === selected);
+  const k = lineIndex,
+    [a, b, r, x, bc, t] = lines[k] || [],
+    f = flow.flows[k];
+  const values =
+    k < 0
+      ? [
+          [types[data[selected][0]] + " bus", selected + 1],
+          ["Voltage", fmt(flow.volts[selected], 4) + " pu"],
+          ["Angle", fmt((flow.angles[selected] * 180) / Math.PI, 2) + "°"],
+          ["Net injection", fmt(flow.S[selected][0] * 100, 2) + " MW"],
+        ]
+      : [
+          [t === 1 ? "Branch" : "Transformer", a + 1 + " – " + (b + 1)],
+          ["From end", fmt(f[0], 2) + " MW"],
+          ["To end", fmt(f[2], 2) + " MW"],
+          ["Loss", fmt(f[0] + f[2], 3) + " MW"],
+          ["R + jX", r + " + j" + x + " pu"],
+          [t === 1 ? "Charging B" : "Tap", t === 1 ? bc + " pu" : t],
+        ];
+  $("readout").innerHTML = values
+    .map(([key, v]) => `<span>${key}<b>${v}</b></span>`)
+    .join("");
+}
 function draw() {
   let shapes = "";
-  lines.forEach(([i, j, r, x, b, t], k) => {
-    let [p, q] = coords[i],
-      [u, v] = coords[j],
-      angle = (Math.atan2(v - q, u - p) * 180) / Math.PI;
-    const mid = (f) =>
-      `translate(${p + (u - p) * f} ${q + (v - q) * f}) rotate(${angle})`;
-    shapes += `<path d="M${p} ${q}L${u} ${v}" stroke="#647d9e" stroke-width="2.4"/>`;
+  paths.forEach((route, k) => {
+    const [i, j, r, x, b, t] = lines[k],
+      f = flow.flows[k];
+    const segments = route.slice(1).map(([x, y], n) => {
+      const [p, q] = route[n],
+        dx = x - p,
+        dy = y - q;
+      return {
+        length: Math.hypot(dx, dy),
+        pos: (s) =>
+          "translate(" +
+          (p + dx * s) +
+          " " +
+          (q + dy * s) +
+          ") rotate(" +
+          (Math.atan2(dy, dx) * 180) / Math.PI +
+          ")",
+      };
+    });
+    const seg = segments.sort((a, b) => b.length - a.length)[0];
+    const hot = lineIndex === k,
+      linked = lineIndex < 0 && (i === selected || j === selected);
+    const path = "M" + route.map((p) => p.join(" ")).join("L");
+    const label =
+      "Bus " + (i + 1) + " to " + (j + 1) + " · " + fmt(f[0], 2) + " MW";
+    shapes += `<g data-line="${k}" tabindex="0" role="button" aria-label="${label}" class="wire ${hot ? "hot" : linked ? "linked" : ""}"><title>${label}</title>
+  <path d="${path}" stroke="transparent" stroke-width="18" fill="none"/>
+  <path class="conductor" d="${path}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>`;
     if (t !== 1)
-      shapes += `<g transform="${mid(0.5)}" stroke="#415a7e" stroke-width="2"><circle cx="-6" r="10" fill="white"/><circle cx="6" r="10" fill="white"/><circle cx="-6" r="10" fill="none"/></g>`;
-    if (Math.abs(flow.flows[k][0]) > 0.0001)
-      shapes += `<path transform="${mid(t === 1 ? 0.5 : 0.74)} rotate(${flow.flows[k][0] < 0 ? 180 : 0})" d="M-6 -5L6 0 -6 5Z" fill="#3f597c"/>`;
+      shapes += `<g transform="${seg.pos(0.48)}" stroke="currentColor" stroke-width="2.7"><rect x="-22" y="-14" width="44" height="28" fill="#101f34" stroke="none"/><circle cx="-8" r="13" fill="none"/><circle cx="8" r="13" fill="none"/></g>`;
+    if (Math.abs(f[0]) > 0.0001)
+      shapes += `<path transform="${seg.pos(t === 1 ? 0.5 : 0.79)} rotate(${f[0] < 0 ? 180 : 0})" d="M-7 -6L7 0 -7 6Z" fill="currentColor"/>`;
+    shapes += "</g>";
   });
   coords.forEach(([x, y], i) => {
-    const c = ["", "#2063d9", "#078778", "#7447cf"][data[i][0]],
-      active = i === selected;
-    shapes += `<g role="button" tabindex="0" data-bus="${i}" aria-label="Bus ${i + 1}, ${fmt(flow.volts[i])} per unit" transform="translate(${x} ${y})">
-  ${active ? '<rect x="-49" y="-32" width="98" height="64" rx="14" fill="#e0edff" stroke="#7aafff" stroke-width="2"/>' : ""}
-  <rect style="--bus:${c}" x="-41" y="-24" width="82" height="48" rx="8" fill="white" stroke="${c}" stroke-width="1.8"/>
-  <path d="M-33 -24H33Q41 -24 41 -16V0H-41V-16Q-41 -24 -33 -24" fill="${c}"/>
-  <text class="compact" text-anchor="middle" font-size="35" font-weight="700" y="13" fill="white">${i + 1}</text><g class="detail" text-anchor="middle" font-size="15" font-weight="600"><text fill="white" y="-7">Bus ${i + 1}</text><text y="17" fill="#233956" font-size="14">${fmt(flow.volts[i])} pu</text></g></g>`;
+    const [type, p, q] = data[i],
+      c = ["", "#6dbbff", "#4ee3b7", "#c6a0ff"][type];
+    const active = i === selected && (lineIndex < 0 || mode);
+    const label =
+      layer === "Voltage"
+        ? fmt(flow.volts[i]) + " pu"
+        : layer === "Angle"
+          ? fmt((flow.angles[i] * 180) / Math.PI, 1) + "°"
+          : fmt(flow.S[i][0] * 100, 1) + " MW";
+    const left = i === 12 || i === 13;
+    const tx = left ? -7 : 0;
+    shapes += `<g role="button" tabindex="0" data-bus="${i}" aria-label="Bus ${i + 1}, ${label}" class="node" transform="translate(${x} ${y})" color="${c}">
+  <rect x="-32" y="-37" width="64" height="74" fill="transparent"/>
+  ${active ? '<rect x="-13" y="-40" rx="9" width="26" height="80" fill="' + (mode ? "#ff9346" : "#47b5ff") + '" opacity=".27"/>' : ""}
+  <path class="bar" d="M0 -32V32" stroke="${mode && active ? "#ffad62" : c}" stroke-width="8" stroke-linecap="round"/>
+  <g text-anchor="middle" font-weight="600" class="buslabel" transform="translate(${tx} -45)"><text fill="#fff" font-size="18" y="-17">Bus ${i + 1}</text><text fill="${c}" font-size="16">${label}</text></g>
+  <text class="compact" text-anchor="middle" y="-44" font-size="34" fill="white" font-weight="700">${i + 1}</text>`;
+    if (type > 1)
+      shapes += `<g transform="translate(-61 0)" stroke="currentColor" fill="none" stroke-width="2.5"><path d="M20 0H61"/><circle r="20" fill="#10243b"/><path d="M-13 0Q-6 -17 0 0T13 0"/></g>`;
+    if (p || q)
+      shapes += `<g transform="translate(0 ${[5, 9, 10, 11].includes(i) ? 12 : 32})" stroke="currentColor" stroke-width="2.5"><path d="M0 0${[5, 9, 10, 11].includes(i) ? "H-32V12" : "V12"}" fill="none"/><path transform="translate(${[5, 9, 10, 11].includes(i) ? -32 : 0} 0)" d="M-7 12H7L0 24Z" fill="currentColor"/></g>`;
+    if (data[i][3])
+      shapes +=
+        '<g stroke="currentColor" stroke-width="2.5" fill="none"><path d="M0 10H44V14M53 14H35M53 19H35M44 19V30M53 30H35M50 34H38M47 38H41"/></g>';
+    if (mode && active)
+      shapes +=
+        '<path d="M-13 -22L-29 2H-19L-26 21L-5 -5H-17Z" fill="#ffa453"/>';
+    shapes += "</g>";
   });
   $("diagram").innerHTML = shapes;
-  $("readout").textContent =
-    "Bus " + (selected + 1) + " · " + fmt(flow.volts[selected], 4) + " pu";
+  inspect();
   view();
 }
 function view() {
-  const w = 900 / zoom,
-    h = 440 / zoom;
-  cx = Math.max(w / 2, Math.min(900 - w / 2, cx));
-  cy = Math.max(h / 2, Math.min(440 - h / 2, cy));
+  $("diagram").classList.toggle("magnified", zoom >= 2);
+  const w = 1100 / zoom,
+    h = 580 / zoom;
+  cx = Math.max(w / 2, Math.min(1100 - w / 2, cx));
+  cy = Math.max(h / 2, Math.min(580 - h / 2, cy));
   $("diagram").setAttribute(
     "viewBox",
     [cx - w / 2, cy - h / 2, w, h].join(" "),
@@ -165,6 +349,8 @@ function selectBus(i) {
     return;
   }
   selected = i;
+  lineIndex = -1;
+  if (zoom > 1) [cx, cy] = coords[i];
   controls();
   draw();
   if (mode) run();
@@ -173,12 +359,18 @@ function selectBus(i) {
 $("diagram").onclick = (e) => {
   let target = e.target.closest("[data-bus]");
   if (target) selectBus(+target.dataset.bus);
+  else if (e.target.closest("[data-line]")) {
+    let k = +e.target.closest("[data-line]").dataset.line;
+    lineIndex = lineIndex === k ? -1 : k;
+    draw();
+    table();
+  }
 };
 $("diagram").onkeydown = (e) => {
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
     e.target
-      .closest("[data-bus]")
+      .closest("[data-bus],[data-line]")
       ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   }
 };
@@ -246,7 +438,7 @@ function table() {
   $("results").innerHTML = rows
     .map(
       (r, i) =>
-        `<tr class="${tab === "Buses" && i === selected + 1 ? "selected" : ""}">${r.map((v) => (i ? `<td>${v}</td>` : `<th>${v}</th>`)).join("")}</tr>`,
+        `<tr class="${(tab === "Buses" && i === selected + 1) || (tab === "Branches" && lineIndex >= 0 && i === lineIndex + 1) ? "selected" : ""}">${r.map((v) => (i ? `<td>${v}</td>` : `<th>${v}</th>`)).join("")}</tr>`,
     )
     .join("");
 }
@@ -286,7 +478,13 @@ function run() {
           `<div class=metric>${icon(k)}<div>${s}<br><b>${n}</b><small>${u}</small></div></div>`,
       )
       .join("");
-    $("status").textContent = "✓ Converged · " + flow.it + " iterations";
+    $("status").textContent = "✓ Converged";
+    $("status").title =
+      flow.it +
+      " iterations, maximum mismatch " +
+      flow.err.toExponential(2) +
+      " pu";
+    profile();
     $("status").className = "";
     $("export").disabled = false;
     dirty = false;
@@ -311,6 +509,7 @@ function switchMode(m) {
   const old = mode,
     prev = tab;
   mode = m;
+  lineIndex = -1;
   tab = m ? "Currents" : "Buses";
   run();
   if (dirty) {
@@ -338,6 +537,8 @@ function reset() {
   mode = false;
   tab = "Buses";
   selected = 3;
+  lineIndex = -1;
+  layer = $("layer").value = "Voltage";
   zoom = 1;
   kind = "SLG";
   params = [0.02, 0.1, 0.02, 0.1, 0.06, 0.3, 0.01, 0];
@@ -350,5 +551,37 @@ function reset() {
     .join("");
   run();
 }
+function profile() {
+  const lo = Math.min(...flow.volts),
+    hi = Math.max(...flow.volts),
+    base = Math.min(0.95, lo - 0.01),
+    top = Math.max(1.1, hi + 0.01);
+  $("range").textContent = fmt(lo) + " – " + fmt(hi) + " pu";
+  $("bars").innerHTML = flow.volts
+    .map(
+      (v, i) =>
+        `<button data-id="${i}" title="Bus ${i + 1} · ${fmt(v, 5)} pu" aria-label="Inspect bus ${i + 1} at ${fmt(v, 5)} pu"><span>${fmt(v)}</span><i style="height:${(60 * (v - base)) / (top - base)}px"></i>${i + 1}</button>`,
+    )
+    .join("");
+}
+$("bars").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (b) selectBus(+b.dataset.id);
+};
+$("layer").onchange = (e) => {
+  layer = e.target.value;
+  draw();
+};
+function expand() {
+  const open = document.body.classList.toggle("expanded");
+  $("expand").title = open ? "Exit expanded view" : "Expand diagram";
+  $("expand").setAttribute("aria-label", $("expand").title);
+  $("expand").innerHTML = open ? "×" : icon("expand");
+}
+$("expand").onclick = expand;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.body.classList.contains("expanded"))
+    expand();
+});
 $("reset").onclick = reset;
 reset();
