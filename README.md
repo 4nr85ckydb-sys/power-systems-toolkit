@@ -6,12 +6,14 @@
 
 An open-source Python toolkit for transparent, testable power-systems calculations. Built for electrical engineering students and engineers who want to check common calculations and understand the underlying assumptions.
 
-> **Status:** v0.2.0 (early development). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
+> **Status:** v0.4.0 (early development). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
 
 ## Current features
 
 | Calculation | Function | Output |
 |---|---|---|
+| AC power flow | `build_ybus`, `solve_load_flow` | Admittance, voltages, injections, branch flows and losses |
+| Unbalanced faults | `unbalanced_fault` | Phase and sequence phasors, ground current |
 | Balanced three-phase power | `three_phase_power` | VA, W, var, power factor |
 | Three-phase voltage drop | `voltage_drop_3ph` | V, % |
 | Power-factor correction | `capacitor_bank_kvar` | kvar |
@@ -19,7 +21,7 @@ An open-source Python toolkit for transparent, testable power-systems calculatio
 | Source and transformer impedances | `source_impedance_ohm`, `transformer_impedance_ohm` | Complex Ω per phase |
 | Radial three-phase bolted fault | `fault_3ph` | Ω, RMS A, MVA |
 
-Inputs and units are documented in function docstrings. The core library has no third-party runtime dependencies.
+Inputs and units are documented in function docstrings. The library requires NumPy. The development extras include PYPOWER and SciPy for validation.
 
 ## Quick start
 
@@ -37,6 +39,13 @@ python -m pytest
 ```
 
 For only the calculation library, use `python -m pip install .` instead. The project is not currently published to PyPI.
+
+## Network studies
+
+- Run `python examples/ieee14.py` to compare Newton–Raphson AC load flow against PYPOWER on the IEEE 14-bus case.
+- Run `python examples/fault_study.py` to use a solved bus voltage in A-ground, B-C and B-C-ground calculations.
+
+[Model assumptions, per-unit conventions and benchmarks](docs/network_analysis.md)
 
 ## Three-phase fault study
 
@@ -101,7 +110,7 @@ Transformer loading: 75.0%
 - Ideal capacitor-bank sizing assumes constant active power; it does not account for harmonics, detuning, voltage variation, or discrete bank steps.
 - Transformer loading is the ratio of supplied load kVA to nameplate rated kVA, not a thermal or overload study.
 - The package does not select cable sizes, determine ampacity, or certify compliance.
-- Fault calculations assume one source and a common voltage base. They exclude motor contributions, earth faults, peak duty and IEC 60909 corrections.
+- The radial three-phase calculation assumes one source and a common voltage base. They exclude motor contributions, earth faults, peak duty and IEC 60909 corrections.
 - Validate inputs against actual equipment, installation method, temperature, conductor material, and governing standards.
 
 ## Roadmap

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0
+
+- Added Newton–Raphson AC load flow, branch flows and an IEEE 14-bus PYPOWER check.
+- Added SLG, LL and LLG fault calculations with user-supplied sequence impedances.
+- Added a coupled study and per-unit documentation. NumPy is now required.
+
 ## v0.2.0
 
 - Added source and transformer impedance conversion and symmetrical three-phase fault current for radial circuits.
