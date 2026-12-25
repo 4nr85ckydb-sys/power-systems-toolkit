@@ -8,6 +8,12 @@ An open-source Python toolkit for transparent, testable power-systems calculatio
 
 > **Status:** v0.4.0 (early development). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
 
+## GridLab browser simulator
+
+Open [web/index.html](web/index.html) locally after downloading this branch. No server or Python installation is needed. The fixed IEEE 14-bus network uses PYPOWER case14 data. Load flow uses a numerical Newton Jacobian. Fault analysis uses independent, editable sequence equivalents with the solved prefault voltage.
+
+With Node.js and the Python dev dependencies installed, run `python web/verify.py` to compare the browser implementation against the Python solvers at 50%, 100% and 150% demand and for SLG, LL and LLG faults.
+
 ## Current features
 
 | Calculation | Function | Output |

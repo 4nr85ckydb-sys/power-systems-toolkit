@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>GridLab · Power Systems Toolkit</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <nav>
+      <strong
+        ><svg width="36" height="36" viewBox="0 0 36 36">
+          <rect width="36" height="36" rx="10" fill="#1161ee" />
+          <path
+            d="M4 19h6l4-10 6 18 5-13 2 5h5"
+            stroke="white"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+            fill="none"
+          /></svg
+        >GridLab</strong
+      ><span class="sub">Power Systems Toolkit</span
+      ><button id="guide" data-icon="book">Study guide</button
+      ><a
+        href="https://github.com/4nr85ckydb-sys/power-systems-toolkit/tree/feature/gridlab"
+        target="_blank"
+        rel="noopener"
+        data-icon="git"
+        >GitHub</a
+      >
+    </nav>
+  </header>
+  <main>
+    <section class="heading">
+      <div>
+        <h1>IEEE 14-bus system</h1>
+        <div class="muted">
+          14 buses &nbsp;·&nbsp; 20 branches &nbsp;·&nbsp; 100 MVA base
+        </div>
+      </div>
+      <div class="actions">
+        <button id="reset" data-icon="reset">Reset</button
+        ><button id="export" data-icon="download">Export CSV</button>
+      </div>
+    </section>
+    <section id="metrics"></section>
+    <div class="layout">
+      <section class="panel map">
+        <div class="top">
+          <h2 data-icon="network">Single-line diagram</h2>
+          <span id="status" role="status"></span>
+        </div>
+        <div id="canvas">
+          <span id="readout"></span>
+          <svg
+            id="diagram"
+            viewBox="0 0 900 440"
+            aria-label="Select a bus to inspect its settings"
+          ></svg>
+          <div class="zoom">
+            <button id="out" aria-label="Zoom out">−</button
+            ><button id="fit" title="Fit diagram">100%</button
+            ><button id="plus" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i></i>Slack</span><span><i></i>PV</span><span><i></i>PQ</span
+          ><span data-icon="transform">Transformer</span
+          ><span data-icon="flow">Active power</span>
+        </div>
+      </section>
+      <section class="panel settings">
+        <div class="top"><h2 data-icon="sliders">Study settings</h2></div>
+        <form id="form">
+          <div class="switch">
+            <button type="button" id="load">Load flow</button
+            ><button type="button" id="faults">Fault analysis</button>
+          </div>
+          <div id="loadFields">
+            <label
+              >System load <output id="pct"></output
+              ><input id="scale" type="range" min="50" max="150" value="100"
+            /></label>
+            <div class="limits"><span>50%</span><span>150%</span></div>
+          </div>
+          <label id="buslabel">Selected bus</label
+          ><select id="bus" aria-labelledby="buslabel"></select>
+          <div id="fields"></div>
+          <div id="message" role="status"></div>
+          <button class="primary" data-icon="play">Run simulation</button>
+        </form>
+      </section>
+    </div>
+    <section class="panel results">
+      <div class="top">
+        <h2 data-icon="table">Study results</h2>
+        <div id="tabs"></div>
+      </div>
+      <div class="scroll"><table id="results"></table></div>
+    </section>
+    <footer>
+      Educational model · Verify independently before engineering use.
+    </footer>
+  </main>
+  <dialog>
+    <button id="close" aria-label="Close">×</button>
+    <h2>Study guide</h2>
+    <p>
+      Select a bus on the diagram or in the settings. Edit its base demand or
+      generator setpoint, then run the simulation. The load slider scales all
+      active and reactive demands together.
+    </p>
+    <p>
+      The arrows show active power direction. The voltage labels are per unit.
+      Slack sets the reference, PV holds active power and voltage, and PQ
+      specifies demand. The balanced AC solver uses Newton–Raphson with a 10⁻⁹
+      pu tolerance and fixed bus types.
+    </p>
+    <p>
+      Fault analysis uses the last solved voltage and illustrative, editable
+      sequence impedances at the chosen bus. Supply the correct equivalents on a
+      common base. These values are independent of IEEE 14-bus branch data. SLG
+      connects A to ground, LL connects B to C and LLG connects B and C to a
+      common ground path. Currents are RMS per unit.
+    </p>
+    <p>
+      Zoom with + and −, drag to pan and press the percentage to fit. CSV
+      exports the active results table. Reset restores the benchmark.
+    </p>
+    <p>
+      Based on PYPOWER case14. No generator limit switching, protection
+      coordination or IEC 60909 verification.
+    </p>
+  </dialog>
+  <script src="case.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</html>
