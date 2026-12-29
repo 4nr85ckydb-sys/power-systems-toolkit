@@ -17,6 +17,10 @@
     .iec-grid td,.iec-grid th {padding:11px 16px}
     .iec-grid .top {height:auto; min-height:52px; flex-wrap:wrap; padding:12px 20px}
     .iec-grid .detail {margin-top:16px}
+    #iec-edition {width:auto; margin:0; padding:9px 32px 9px 12px; font-size:14px; font-weight:600}
+    #iec-trace {list-style:none; padding:0 20px; font-size:14px; line-height:1.65}
+    #iec-trace li {border-top:1px solid var(--line); padding:9px 0; color:var(--muted)}
+    #iec-trace b {color:#192f50}
     #iec-check {padding: 16px 20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:12px}
     #iec-check label {font-size:13px}
     #iec-verdict {padding:12px; background:#eaf3ff; border-radius:8px; color:#174e90}
@@ -38,9 +42,13 @@
     <section class="heading">
       <div>
         <h1>Radial fault study</h1>
-        <div class="muted">IEC 60909-0:2016 subset · Three-phase bolted faults · Initial symmetrical RMS current</div>
+        <div class="muted">IEC 60909-0:<span id="iec-year">2026</span> subset · Three-phase bolted faults · Initial RMS and peak currents</div>
       </div>
       <div class="actions">
+        <select id="iec-edition" aria-label="IEC 60909-0 edition">
+          <option value="2026">2026 edition</option>
+          <option value="2016">2016 edition</option>
+        </select>
         <button id="iec-reset">Reset example</button>
         <button id="iec-export" class="xlsx" disabled>Export Excel</button>
       </div>
@@ -48,10 +56,17 @@
     <div id="iec-summary" aria-live="polite"><div id="metrics"></div></div>
     <div id="iec-error" role="alert"></div>
     <div class="iec-grid">
-      <section class="panel">
-        <div class="top"><h2>Network data</h2><span class="muted">Updates as you edit</span></div>
-        <form id="iec-inputs"></form>
-      </section>
+      <div>
+        <section class="panel">
+          <div class="top"><h2>Network data</h2><span class="muted">Updates as you edit</span></div>
+          <form id="iec-inputs"></form>
+        </section>
+        <section class="panel detail">
+          <div class="top"><h2>Calculation method</h2></div>
+          <p>For this single supply and one network transformer, both editions use the same equations. Change edition to see the corresponding clauses and record them in Excel.</p>
+          <ul id="iec-trace"></ul>
+        </section>
+      </div>
       <div class="pair">
         <section class="panel">
           <div class="top"><h2>Two fault locations</h2><span class="muted">One supply · 50 or 60 Hz</span></div>
@@ -71,21 +86,21 @@
             </g>
           </svg>
           <div class="scroll"><table id="iec-table"></table></div>
-          <p class="muted">R and X are per phase, referred to the LV winding. Each location is studied separately. The two columns are operating scenarios for the same network.</p>
+          <p class="muted">Each column describes one supply scenario. R and X are per phase on the LV side. Peak current uses the total R/X to each location. RMS and instantaneous peak values have different meanings.</p>
         </section>
         <section class="panel detail">
           <div class="top"><h2>Verify against a reference</h2></div>
-          <p>Compare calculated maximum currents with a published example or an independent study of the same network. Set the allowed absolute difference in kA.</p>
+          <p>Compare maximum initial RMS currents with a published example or an independent study of the same network. Set the allowed absolute difference in kA.</p>
           <form id="iec-check">
             <label>Reference A (kA)<input type="number" required min="0" step="any" name="refA" value="22.18"></label>
             <label>Reference B (kA)<input type="number" required min="0" step="any" name="refB" value="21.24"></label>
             <label>Tolerance (kA)<input type="number" required min="0" step="any" name="delta" value="0.005"></label>
           </form>
           <p id="iec-verdict" role="status"></p>
-          <p>Reset to reproduce the <a href="https://ieccalc.com/content/articles/guide-short-circuit-iec-60909">single-transformer example</a>. The maximum case gives 22.18 kA at A and 21.24 kA at B. The minimum supply and end temperature are illustrative.</p>
+          <p>Reset to reproduce the <a href="https://ieccalc.com/content/articles/guide-short-circuit-iec-60909">single-transformer example</a>. At A and B the maximum case gives 22.18 and 21.24 kA RMS, with peaks of 46.15 and 43.19 kA. The minimum supply and end temperature are illustrative.</p>
           <p>Use utility fault currents at the primary voltage, which must match the transformer rating. Enter equivalent cable data for the entire route in Ω/km. Use the conductor temperature at fault end for the minimum case. Check the voltage factor against the equipment voltage limit.</p>
-          <p>We calculate I″k = cUₙ / (√3 |Z|). Only the maximum case applies transformer correction. The minimum case raises cable resistance by 0.4% per °C above 20 °C.</p>
-          <p>Educational subset of <a href="https://webstore.iec.ch/en/publication/24100">IEC 60909-0:2016</a>. The <a href="https://webstore.iec.ch/en/publication/68454">2026 revision</a> is outside this model. Excludes motors, generation, earth faults, parallel sources, peak and thermal duty. No device selection or compliance determination.</p>
+          <p>Only the maximum case applies transformer correction. The minimum case sets Kₜ to 1 and raises cable resistance by 0.4% per °C above 20 °C. See the <a href="https://aesinn.com/en/iec-60909-0-2026-kisa-devre-hesabi-yeni-baski/">edition comparison</a>.</p>
+          <p>Educational subset of IEC 60909-0 (<a href="https://webstore.iec.ch/en/publication/68454">2026</a> and <a href="https://webstore.iec.ch/en/publication/24100">2016</a>). Excludes motors, generation, earth faults, arc impedance, unequal parallel paths, parallel sources and thermal duty. No device selection or compliance determination.</p>
         </section>
       </div>
     </div>

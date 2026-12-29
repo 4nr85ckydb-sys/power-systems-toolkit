@@ -10,6 +10,8 @@
     main { width: min(1220px, 94%); }
     .feeder { display: grid; grid-template-columns: 370px minmax(0,1fr); gap: 16px; align-items: start; }
     #feeder-form { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: end; }
+    #feeder-form .route { grid-column: span 2; }
+    #feeder-form select { padding-right: 32px; }
     .assumptions { margin: 0 20px 20px; padding: 14px; background: #eef5ff; border-radius: 10px; }
     .assumptions b { color: #114fbb; }
     .assumptions p { margin: 6px 0 0; }
@@ -20,6 +22,12 @@
     td, th { padding: 11px 14px; }
     tr.selected { font-weight: 600; }
     .fail { color: #99500a; }
+    .compare { padding: 16px 20px; border-top: 1px solid var(--line); }
+    .compare p { margin: 5px 0 12px; }
+    #alternatives { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    #alternatives button { flex-direction: column; gap: 2px; padding: 8px 2px; }
+    #alternatives button[aria-pressed="true"] { color: #1057c6; background: #eef5ff; border-color: #87b3ff; }
+    #alternatives small { font-weight: 500; }
     .method { margin-top: 16px; padding: 16px 20px; }
     summary { cursor: pointer; font-weight: 600; }
     .method a { display: inline; padding: 0; border: none; color: #1154ce; white-space: normal; text-decoration: underline; }
@@ -30,6 +38,8 @@
     @media(max-width: 700px) {
       #feeder-form { grid-template-columns: repeat(2, minmax(0,1fr)); padding: 14px; gap: 14px; }
       .assumptions { margin: 0 14px 14px; }
+      .compare { padding: 12px; }
+      #alternatives button { font-size: 13px; }
       th, td { padding: 9px; font-size: 13px; }
       .scroll :is(td, th):first-child { position: sticky; left: 0; background: #eef5ff; }
     }
@@ -41,7 +51,7 @@
     <section class="heading">
       <div>
         <h1>Cable sizing</h1>
-        <div class="muted">IEC 60364-5-52 · Method C · Copper / PVC · Three loaded conductors</div>
+        <div class="muted">IEC 60364-5-52 · Three loaded conductors · Multicore cable</div>
       </div>
       <div class="actions">
         <button id="example">Reset example</button>
@@ -53,6 +63,25 @@
       <section class="panel">
         <div class="top"><h2>Feeder conditions</h2><span class="muted">Balanced AC</span></div>
         <form id="feeder-form" novalidate>
+          <label class="route">Installation method
+            <select name="method">
+              <option value="A2">A2 · Conduit in insulated wall</option>
+              <option value="B2">B2 · Conduit on wall</option>
+              <option value="C" selected>C · Clipped to wall</option>
+            </select>
+          </label>
+          <label>Conductor
+            <select name="material">
+              <option value="Cu">Copper</option>
+              <option value="Al">Aluminium</option>
+            </select>
+          </label>
+          <label>Insulation
+            <select name="insulation">
+              <option value="PVC">PVC 70 °C</option>
+              <option value="XLPE">XLPE 90 °C</option>
+            </select>
+          </label>
           <label>Design current (A)<input name="current" type="number" step="any" min="0" required value="37"></label>
           <label>Line voltage (V)<input name="voltage" type="number" step="any" min="0" max="1000" required value="400"></label>
           <label>One-way length (m)<input name="lengthM" type="number" step="any" min="0" required value="100"></label>
@@ -66,8 +95,8 @@
           <label>Drop budget (%)<input name="budget" type="number" step="any" min="0" max="100" required value="3"></label>
         </form>
         <div class="assumptions muted">
-          <b>Single layer clipped to a wall</b>
-          <p>One 70 °C multicore cable per circuit with equal loading. Include the studied circuit in the count.</p>
+          <b id="arrangement"></b>
+          <p>One multicore cable per circuit with equal loading. Include the studied circuit in the count. Verify terminal temperature limits.</p>
           <p>Use the remaining feeder budget after upstream drops. The 3% example is a study choice.</p>
         </div>
       </section>
@@ -81,17 +110,25 @@
             <tbody id="candidates"></tbody>
           </table>
         </div>
+        <div class="compare">
+          <h2>Compare first matches</h2>
+          <p class="muted">Select a case to inspect it under the same load and route length. Copper starts at 4 mm² and aluminium at 16 mm². Both stop at 70 mm².</p>
+          <div id="alternatives"></div>
+        </div>
       </section>
     </div>
     <details class="panel method">
       <summary>Calculation method and sources</summary>
       <p>Multiply the reference current by the air temperature and grouping factors. A candidate must carry the design current and stay within the drop budget. Comparisons use values before display rounding.</p>
-      <p>ΔV ≈ √3 × I × L × (R × PF + X × √(1 − PF²)). Use one-way km and per-phase Ω/km. We assume R = 22.5 / area in mm² and X = 0.08. Confirm the actual impedance with the cable maker.</p>
+      <p>Methods A2 and B2 use the enclosed grouping factor with all circuits together in one conduit. Method C uses the single-layer wall factor. Confirm conduit fill and aluminium termination suitability separately.</p>
+      <p>ΔV ≈ √3 × I × L × (R × PF + X × √(1 − PF²)). Use one-way km and per-phase Ω/km. Divide resistivity by area in mm² to estimate R. For copper and aluminium respectively, use 22.5 and 36 for PVC or 23.7 and 37.6 for XLPE in Ω mm²/km. We assume X = 0.08. Confirm the actual impedance with the cable maker.</p>
       <p class="muted">Schneider Electric’s Electrical Installation Guide gives the
         <a href="https://www.electrical-installation.org/enwiki/General_method_for_cable_sizing">current ratings and correction factors</a>
-        in G20, G12 and G16. The
+        in G20, G12 and G16. XLPE uses
+        <a href="https://www.ti-soft.com/en/support/help/electricaldesign/standards/iec-60364-5-52/current-carrying-capacity/table_b_52_5">TiSoft’s B.52.5 ratings</a>
+        and Schneider’s <a href="https://www.electrical-installation.org/enwiki/Calculation_of_voltage_drop_in_steady_load_conditions">XLPE resistance estimates</a>. The
         <a href="https://fr.electrical-installation.org/frw/images/0/0a/G-Sizing-and-protection-of-conductors.pdf">2010 guide, chapter G §3.2</a>
-        gives the voltage drop approximation.
+        gives the voltage drop approximation used for PVC.
       </p>
     </details>
     <footer>Educational screening only · Excludes harmonic and neutral loading, fault withstand and protective device checks. Verify installation details, local rules and manufacturer data with a qualified engineer.</footer>

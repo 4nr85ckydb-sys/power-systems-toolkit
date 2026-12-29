@@ -153,10 +153,15 @@
       Zoom with + and −, drag to pan and press the percentage to fit. CSV
       exports the active table. Excel includes inputs and all tables for the current study. Reset restores the benchmark.
     </p>
-    <p>
-      Based on PYPOWER case14. No generator limit switching, protection
-      coordination or IEC 60909 verification.
-    </p>
+    <h3>Try the independent studies</h3>
+    <p>The network above uses PYPOWER case14 with fixed bus types.
+    The following examples have their own data. Changes here do not transfer to them.</p>
+    <p><a href="cable.html">Cable sizing</a> · Set the material to aluminium,
+    insulation to XLPE and method to B2. Compare the current and drop checks for 16 and 25 mm².</p>
+    <p><a href="relay.html">Relay coordination</a> · Add a third relay and
+    inspect both gaps at 4,000 A. Which pair falls short of 0.3 s?</p>
+    <p><a href="iec.html">IEC 60909</a> · Compare initial RMS and peak
+    currents at the two locations, then review the clauses for each edition.</p>
   </dialog>
   <script src="case.js"></script>
   <script src="engine.js"></script>

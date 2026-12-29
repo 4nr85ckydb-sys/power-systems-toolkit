@@ -14,7 +14,7 @@
     <section class="heading">
       <div>
         <h1>Relay coordination</h1>
-        <div class="muted">Compare two inverse-time overcurrent elements on a radial feeder.</div>
+        <div class="muted">Grade two to six inverse-time relays from the fault toward the source.</div>
       </div>
       <div class="actions">
         <button id="reset">Reset example</button>
@@ -24,10 +24,15 @@
     <noscript>Enable JavaScript to calculate relay timing.</noscript>
     <div class="relay-grid">
       <section class="panel">
-        <div class="top"><h2>Relay settings</h2><span class="muted">Primary RMS</span></div>
+        <div class="top">
+          <h2>Relay settings</h2>
+          <span id="primary-label" class="muted">Primary RMS</span>
+          <select id="jump-relay" aria-label="Jump to relay settings" hidden></select>
+        </div>
         <form id="relay-inputs">
+          <div id="stages" role="region" aria-label="Relay stages, downstream to upstream">
           <fieldset>
-            <legend>Downstream · primary</legend>
+            <legend>R1 · Downstream primary</legend>
             <label class="wide">IEC curve
               <select name="downCurve">
                 <option value="NI">Normal inverse</option>
@@ -39,7 +44,7 @@
             <label>Time multiplier<input name="downTms" type="number" step="any" value="0.1" required></label>
           </fieldset>
           <fieldset>
-            <legend>Upstream · backup</legend>
+            <legend>R2 · Upstream backup</legend>
             <label class="wide">IEC curve
               <select name="upCurve">
                 <option value="NI">Normal inverse</option>
@@ -50,6 +55,11 @@
             <label>Pickup (A)<input name="upPickup" type="number" step="any" value="300" required></label>
             <label>Time multiplier<input name="upTms" type="number" step="any" value="0.2" required></label>
           </fieldset>
+          </div>
+          <div id="chain-actions">
+            <button type="button" id="add-relay">+ Add upstream</button>
+            <button type="button" id="remove-relay" disabled>Remove last</button>
+          </div>
           <fieldset>
             <legend>Through-fault range</legend>
             <label>Minimum (A)<input name="min" type="number" step="any" value="600" required></label>
@@ -60,12 +70,12 @@
         </form>
       </section>
       <section class="panel">
-        <div class="top"><h2>Time–current curves</h2><span class="muted">Log scales</span></div>
+        <div class="top"><h2>Time–current curves</h2>
+          <select id="pair-filter" aria-label="Filter plot and grading checks by relay pair"></select>
+        </div>
         <div id="overview" role="status"></div>
         <div id="chart"></div>
-        <div class="curve-key">
-          <span>Downstream</span><span>Upstream</span><span>Below target</span><span>No pickup</span>
-        </div>
+        <div class="curve-key"></div>
         <div id="probe">
           <label for="sample">Inspect sample <output id="amps" for="sample"></output>
             <input type="range" id="sample" min="0" max="100" value="100" step="1">
@@ -82,14 +92,19 @@
       </div>
       <div class="scroll" tabindex="0" role="region" aria-label="Grading samples">
         <table>
-          <thead><tr><th>Current (A)</th><th>Downstream (s)</th><th>Upstream (s)</th><th>Gap (s)</th><th>Check</th></tr></thead>
+          <thead><tr><th>Pair</th><th>Current (A)</th><th>Downstream (s)</th><th>Upstream (s)</th><th>Gap (s)</th><th>Check</th></tr></thead>
           <tbody id="checks"></tbody>
         </table>
       </div>
     </section>
     <section class="panel" id="method-note">
       <h2>Reading the study</h2>
-      <p>Both relays see the same steady current. Each ideal time is TMS × β / [(I / pickup)<sup>α</sup> − 1].
+      <p>Place the fault beyond R1. All relays see the same steady current on a common primary base.
+        Select <strong>Add upstream</strong> to extend the chain toward the source. Each added stage starts
+        with illustrative settings. Use the pair selector to isolate adjacent curves and checks.
+        The logarithmic plot marks each pair’s missed targets along the current axis. The summary and
+        Excel report always cover the full chain.</p>
+      <p>Each ideal time is TMS × β / [(I / pickup)<sup>α</sup> − 1].
         The gap is upstream time minus downstream time. A negative gap means the backup operates first.
         At or below either pickup the corresponding element has no operating time and grading cannot be confirmed.</p>
       <p>The example deliberately falls just short at 4,000 A. Compare the unrounded gap with 0.3 s,
