@@ -84,7 +84,7 @@ nav a {
   padding: 6px;
   color: #41536b;
 }
-#guide {
+nav .sub + a {
   margin-left: auto;
 }
 button:hover,
@@ -788,4 +788,41 @@ tr:hover {
   #diagram:not(.magnified) .bar {
     stroke-width: 13;
   }
+}
+#context {
+  background: #fff5e3;
+  color: #774500;
+  margin-top: 14px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+#caption { margin: 12px 20px; }
+#tabs { flex-wrap: wrap; gap: 4px; }
+.results .top { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 9px; }
+footer a, dialog a {
+  display: inline;
+  color: #1553bc;
+  background: none;
+  padding: 0 3px;
+  border: none;
+  font-size: inherit;
+  text-decoration: underline;
+}
+dialog h3 { margin-bottom: 4px; font-size: 16px; }
+dialog p { margin-top: 5px; font-size: 15px; }
+@media(max-width: 820px) {
+  nav .sub { display:none; }
+}
+@media(max-width: 420px) {
+  nav { gap: 3px; }
+  nav a, nav button { font-size: 13px; padding: 5px; }
+  nav strong { gap: 5px; font-size: 18px; }
+  nav strong svg { width: 28px; }
+  #tabs button { font-size: 12px; padding: 5px; }
+  #caption { margin: 10px 12px; }
+}
+@media(max-width: 355px) {
+  nav a[data-icon="git"] { display:none; }
+  .map h2 { font-size:14px; }
 }

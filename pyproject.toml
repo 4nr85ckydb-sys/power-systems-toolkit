@@ -1,15 +1,16 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "power-systems-toolkit"
-version = "0.4.0"
+version = "0.5.0"
 description = "Transparent, tested Python calculations for power systems engineering."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE", "web/NOTICE.txt"]
 authors = [{ name = "Project contributors" }]
 keywords = ["power-systems", "electrical-engineering", "voltage-drop", "power-factor"]
 classifiers = [
@@ -18,6 +19,13 @@ classifiers = [
   "Topic :: Scientific/Engineering",
   "Programming Language :: Python :: 3",
 ]
+
+[project.urls]
+Homepage = "https://4nr85ckydb-sys.github.io/power-systems-toolkit/"
+Repository = "https://github.com/4nr85ckydb-sys/power-systems-toolkit"
+
+[project.scripts]
+gridlab = "power_systems_toolkit.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "PYPOWER==5.1.21", "scipy>=1.10"]

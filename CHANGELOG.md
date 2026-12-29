@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.5.0
+
+- Integrated GridLab with an interactive IEEE 14-bus diagram, branch inspection, voltage profile, demand sweep, fault phasors and CSV export.
+- Added five browser calculators and the offline `gridlab` CLI for network and feeder studies.
+- Added browser-to-Python comparison tests, rejected disconnected networks and corrected a singular intermediate division in the browser LLG calculation.
+- Completed the MIT disclaimer and included the PYPOWER data notice.
+
 ## v0.4.0
 
 - Added Newton–Raphson AC load flow, branch flows and an IEEE 14-bus PYPOWER check.

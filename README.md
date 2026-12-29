@@ -4,17 +4,27 @@
 ![Python 3.10–3.13](https://img.shields.io/badge/tested%20Python-3.10%20%E2%80%93%203.13-blue)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An open-source Python toolkit for transparent, testable power-systems calculations. Built for electrical engineering students and engineers who want to check common calculations and understand the underlying assumptions.
+**[Launch GridLab](https://4nr85ckydb-sys.github.io/power-systems-toolkit/)** · [Engineering calculators](https://4nr85ckydb-sys.github.io/power-systems-toolkit/calculators.html) · [Command line](docs/cli.md) · [Python quick start](#quick-start)
 
-> **Status:** v0.4.0 (early development). This project is an educational and engineering-support tool, not a substitute for applicable codes, manufacturer data, protection studies, or review by a qualified engineer.
+Explore an IEEE 14-bus network, run fault studies and check electrical calculations. GridLab runs entirely in your browser. The Python package provides the same models for scripts, independent checks and repeatable CSV reports.
 
-## GridLab browser simulator
+[![GridLab showing voltage, power flow and study controls for the IEEE 14-bus benchmark](docs/gridlab.jpg)](https://4nr85ckydb-sys.github.io/power-systems-toolkit/)
 
-Open [web/index.html](web/index.html) locally after downloading this branch. No server or Python installation is needed. The fixed IEEE 14-bus network uses PYPOWER case14 data. Load flow uses a numerical Newton Jacobian. Fault analysis uses independent, editable sequence equivalents with the solved prefault voltage.
+## Start with a study
 
-With Node.js and the Python dev dependencies installed, run `python web/verify.py` to compare the browser implementation against the Python solvers at 50%, 100% and 150% demand and for SLG, LL and LLG faults.
+| Question | Try it | What to check |
+|---|---|---|
+| How does demand affect losses? | [Network simulator](https://4nr85ckydb-sys.github.io/power-systems-toolkit/) → Study results → Load sweep | Compare 50–150% demand. At 100%, 272.39 MW of generation serves 259 MW of load with 13.39 MW of losses. |
+| Where does power flow? | Select a line or transformer on the diagram | Inspect terminal MW, series impedance, tap and loss. Select a bus to edit demand or a setpoint. |
+| What changes during a fault? | Switch to Fault analysis and compare SLG, LL and LLG | See phase and sequence phasors. Only the prefault voltage comes from load flow. Supply separate sequence equivalents. |
+| How much current reaches a feeder fault? | [Radial fault](https://4nr85ckydb-sys.github.io/power-systems-toolkit/calculators.html#radial) | Compare the transformer terminals with a point 100 m downstream. |
+| How large is the load or voltage drop? | [Power](https://4nr85ckydb-sys.github.io/power-systems-toolkit/calculators.html#power) · [Voltage drop](https://4nr85ckydb-sys.github.io/power-systems-toolkit/calculators.html#drop) · [PF correction](https://4nr85ckydb-sys.github.io/power-systems-toolkit/calculators.html#correction) · [Loading](https://4nr85ckydb-sys.github.io/power-systems-toolkit/calculators.html#loading) | Edit the worked inputs and inspect the equations, units and assumptions. |
 
-## Current features
+Use **Export CSV** for the active results table. For offline use, [download the repository](https://github.com/4nr85ckydb-sys/power-systems-toolkit/archive/refs/heads/main.zip), extract it and open `web/index.html` in a modern browser.
+
+> Educational model, version 0.5.0. The network has fixed bus types and no automatic generator limit enforcement. Verify inputs and results independently before engineering use. These studies do not establish protection settings or standards compliance.
+
+## Python API
 
 | Calculation | Function | Output |
 |---|---|---|
@@ -45,6 +55,16 @@ python -m pytest
 ```
 
 For only the calculation library, use `python -m pip install .` instead. The project is not currently published to PyPI.
+
+### Command line
+
+```bash
+gridlab flow --load-percent 120 --table branches --csv branches.csv
+gridlab fault LL --bus 4 --z1 0.1j --z2 0.1j
+gridlab radial --distance-m 0 100 200
+```
+
+See the [CLI guide](docs/cli.md) for examples and output conventions. CSV opens in spreadsheet software. Native Excel workbooks are outside this version.
 
 ## Network studies
 
@@ -116,17 +136,14 @@ Transformer loading: 75.0%
 - Ideal capacitor-bank sizing assumes constant active power; it does not account for harmonics, detuning, voltage variation, or discrete bank steps.
 - Transformer loading is the ratio of supplied load kVA to nameplate rated kVA, not a thermal or overload study.
 - The package does not select cable sizes, determine ampacity, or certify compliance.
-- The radial three-phase calculation assumes one source and a common voltage base. They exclude motor contributions, earth faults, peak duty and IEC 60909 corrections.
+- The radial three-phase calculation assumes one source and a common voltage base. It excludes motor contributions, earth faults, peak duty and IEC 60909 corrections.
 - Validate inputs against actual equipment, installation method, temperature, conductor material, and governing standards.
 
-## Roadmap
+## Validation
 
-- [x] Core formulas and input validation
-- [x] Automated unit tests and GitHub Actions CI
-- [x] Worked examples for all four calculations
-- [ ] CLI and CSV/Excel reporting
-- [ ] Cable ampacity and derating workflow (with cited standards/data)
-- [x] Balanced three-phase radial fault study with a per-unit check
+- Compare AC voltages and both ends of each branch against PYPOWER case14 using `python -m pytest`.
+- With Node.js 22+ installed, the suite also checks browser results against Python at three demand levels and seven fault scenarios, plus calculator regression tests.
+- For desktop and mobile end-to-end checks, see [Contributing](CONTRIBUTING.md).
 
 See [CHANGELOG.md](CHANGELOG.md) for version history.
 
@@ -136,4 +153,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests are welcome.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE) for toolkit code. The IEEE 14-bus benchmark uses [PYPOWER data under its BSD terms](web/NOTICE.txt).

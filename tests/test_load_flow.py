@@ -45,6 +45,9 @@ def test_slack_only():
     ([], []), ([Bus("PQ")], []), ([Bus("slack")]*2, []), (PAIR, []),
     (PAIR, [Branch(0, 2, 1j)]), (PAIR, [Branch(0, 1, 0)]),
     (PAIR, [Branch(0, 1, 1j, tap=0)]), ([Bus("slack", vm=np.nan)], []),
+    (PAIR, [Branch(False, True, 0.1)]), (PAIR, [Branch(0, 1, 1j, b=1j)]),
+    ([Bus("slack", p=1j)], []), ([Bus("slack", angle_deg=1j)], []),
+    ([Bus("slack", vm=True)], []), (PAIR, [Branch(0, 1, 1j, tap=1j)]),
 ])
 def test_invalid_network(buses, lines):
     with pytest.raises(ValueError):
@@ -54,3 +57,22 @@ def test_invalid_network(buses, lines):
 def test_iteration_limit():
     with pytest.raises(RuntimeError, match="convergence"):
         solve_load_flow(PAIR, [Branch(0, 1, 0.1)], max_iterations=0)
+
+
+@pytest.mark.parametrize("limits", [
+    {"tolerance": np.inf}, {"tolerance": True}, {"tolerance": 1j},
+    {"max_iterations": True}, {"max_iterations": -1}, {"max_iterations": 1.5},
+])
+def test_invalid_solver_limits(limits):
+    with pytest.raises(ValueError, match="limits"):
+        solve_load_flow(PAIR, [Branch(0, 1, 0.1)], **limits)
+
+
+def test_parallel_branches_and_shunt_with_reordered_slack():
+    buses = [Bus("PQ", p=-0.8, shunt=0.1), Bus("slack")]
+    lines = [Branch(1, 0, 0.2), Branch(0, 1, 0.2)]
+    flow = solve_load_flow(buses, lines)
+    assert flow.from_power[0] == pytest.approx(flow.to_power[1])
+    shunt_power = 0.1 * abs(flow.voltage[0])**2
+    assert flow.injection.sum() == pytest.approx(flow.branch_losses.sum() + shunt_power)
+    assert flow.injection[0] == pytest.approx(-0.8)

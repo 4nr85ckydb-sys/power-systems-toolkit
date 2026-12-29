@@ -1,6 +1,8 @@
 """Dense polar Newton-Raphson AC power flow, all electrical quantities in pu."""
 
 from dataclasses import dataclass
+import math
+from numbers import Complex, Integral, Real
 from typing import Literal, Sequence
 
 import numpy as np
@@ -47,6 +49,10 @@ class FlowResult:
         return self.from_power + self.to_power
 
 
+def _real(value):
+    return isinstance(value, Real) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def _network(buses, branches):
     n = len(buses)
     if sum(bus.kind == "slack" for bus in buses) != 1:
@@ -55,18 +61,25 @@ def _network(buses, branches):
     links = [set() for _ in buses]
     terms = []
     for i, bus in enumerate(buses):
-        if bus.kind not in ("slack", "PV", "PQ") or bus.vm <= 0 or not np.all(
-            np.isfinite([bus.p, bus.q, bus.vm, bus.angle_deg, bus.shunt])
+        if (
+            bus.kind not in ("slack", "PV", "PQ")
+            or not all(_real(x) for x in (bus.p, bus.q, bus.vm, bus.angle_deg))
+            or bus.vm <= 0
+            or not isinstance(bus.shunt, Complex) or not np.isfinite(bus.shunt)
         ):
             raise ValueError(f"Invalid bus {i}")
         y[i, i] = bus.shunt
     for line in branches:
         i, j = line.start, line.end
-        if i == j or any(not isinstance(k, (int, np.integer)) or not 0 <= k < n
-                         for k in (i, j)):
+        # NumPy treats boolean indices as masks, not bus numbers.
+        if any(not isinstance(k, Integral) or isinstance(k, bool) or not 0 <= k < n
+               for k in (i, j)) or i == j:
             raise ValueError("Invalid branch endpoints")
-        if not line.z or line.z.real < 0 or line.tap <= 0 or not np.all(
-            np.isfinite([line.z, line.b, line.tap, line.shift_deg])
+        if (
+            not isinstance(line.z, Complex) or not np.isfinite(line.z)
+            or not line.z or line.z.real < 0
+            or not all(_real(x) for x in (line.b, line.tap, line.shift_deg))
+            or line.tap <= 0
         ):
             raise ValueError("Invalid branch data")
         links[i].add(j)
@@ -105,9 +118,11 @@ def solve_load_flow(
     Slack holds magnitude and angle. PV holds P and magnitude. PQ holds P and Q.
     Remaining voltage inputs initialize Newton. Tolerance is max absolute pu mismatch.
     """
-    if not np.isfinite(tolerance) or tolerance <= 0 or not isinstance(
-        max_iterations, int
-    ) or max_iterations < 0:
+    if (
+        not _real(tolerance) or tolerance <= 0
+        or not isinstance(max_iterations, Integral)
+        or isinstance(max_iterations, bool) or max_iterations < 0
+    ):
         raise ValueError("Invalid solver limits")
     y, terms = _network(buses, branches)
     free = np.flatnonzero([b.kind != "slack" for b in buses])

@@ -3,7 +3,8 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>GridLab · Power Systems Toolkit</title>
+  /><meta name="description" content="Explore the IEEE 14-bus network, compare demand scenarios, solve faults and check feeder calculations in your browser.">
+  <title>GridLab · Power Systems Toolkit</title>
   <link rel="stylesheet" href="style.css" />
   <header>
     <nav>
@@ -19,9 +20,10 @@
           /></svg
         >GridLab</strong
       ><span class="sub">Power Systems Toolkit</span
-      ><button id="guide" data-icon="book">Study guide</button
+      ><a href="calculators.html" data-icon="meter">Calculators</a>
+      <button id="guide" data-icon="book">Guide</button
       ><a
-        href="https://github.com/4nr85ckydb-sys/power-systems-toolkit/tree/feature/gridlab"
+        href="https://github.com/4nr85ckydb-sys/power-systems-toolkit"
         target="_blank"
         rel="noopener"
         data-icon="git"
@@ -30,6 +32,7 @@
     </nav>
   </header>
   <main>
+    <noscript>Enable JavaScript to run GridLab locally.</noscript>
     <section class="heading">
       <div>
         <h1>IEEE 14-bus system</h1>
@@ -43,6 +46,7 @@
       </div>
     </section>
     <section id="metrics"></section>
+    <div id="context" role="status" hidden></div>
     <div class="layout">
       <section class="panel map">
         <div class="top">
@@ -118,15 +122,23 @@
         <h2 data-icon="table">Study results</h2>
         <div id="tabs"></div>
       </div>
+      <p id="caption" class="muted"></p>
       <div class="scroll"><table id="results"></table></div>
     </section>
     <footer>
       Educational model · Verify independently before engineering use.
+      <a href="NOTICE.txt">Case data</a> · <a href="LICENSE.txt">MIT license</a>
     </footer>
   </main>
   <dialog>
     <button id="close" aria-label="Close">×</button>
     <h2>Study guide</h2>
+    <h3>Compare demand levels</h3>
+    <p>Start with Reset. The case draws 259 MW and loses about 13.39 MW.
+    Open Load sweep in Study results to compare five demand levels. Which bus has
+    the lowest voltage at 150%? Move the slider to 150%, run the simulation
+    and inspect that bus on the voltage profile.</p>
+    <h3>Read the diagram</h3>
     <p>
       Select a bus on the diagram or in the settings. Edit its base demand or
       generator setpoint, then run the simulation. The load slider scales all
@@ -141,6 +153,11 @@
       active power and voltage, and PQ specifies demand. The balanced AC solver
       uses Newton–Raphson with a 10⁻⁹ pu tolerance and fixed bus types.
     </p>
+    <h3>Compare faults</h3>
+    <p>Set Fault R and Fault X to zero and run an A-to-ground fault. Check
+    Phasors for near-zero phase A voltage and equal sequence currents.
+    Switch to B-to-C and run again. Ground current should vanish because
+    there is no return path through ground.</p>
     <p>
       Fault analysis uses the last solved voltage and illustrative, editable
       sequence impedances at the chosen bus. Supply the correct equivalents on a
@@ -148,6 +165,10 @@
       connects A to ground, LL connects B to C and LLG connects B and C to a
       common ground path. Currents are RMS per unit.
     </p>
+    <h3>Explore a feeder</h3>
+    <p>In <a href="calculators.html#radial">Radial fault</a>, compare a fault
+    at the transformer with one 100 m downstream. Extra series impedance
+    reduces the available fault current.</p>
     <p>
       Zoom with + and −, drag to pan and press the percentage to fit. CSV
       exports the active results table. Reset restores the benchmark.

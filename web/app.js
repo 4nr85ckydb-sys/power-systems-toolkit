@@ -32,7 +32,8 @@ let data,
   mode,
   tab,
   dirty,
-  amps,
+  study,
+  sweep,
   rows,
   zoom = 1,
   cx = 550,
@@ -293,11 +294,13 @@ let drag;
 $("diagram").onpointerdown = (e) => {
   if (zoom > 1 && !e.target.closest("[data-bus]")) {
     drag = [e.clientX, e.clientY, cx, cy];
-    $("diagram").setPointerCapture(e.pointerId);
+
   }
 };
 $("diagram").onpointermove = (e) => {
   if (drag) {
+    if (Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 4) return;
+    $("diagram").setPointerCapture(e.pointerId);
     let unit = $("diagram").getScreenCTM().a;
     cx = drag[2] - (e.clientX - drag[0]) / unit;
     cy = drag[3] - (e.clientY - drag[1]) / unit;
@@ -305,12 +308,16 @@ $("diagram").onpointermove = (e) => {
   }
 };
 $("diagram").onlostpointercapture = () => (drag = null);
+window.addEventListener("pointerup", () => (drag = null));
+window.addEventListener("pointercancel", () => (drag = null));
 function field(id, label, v, min = -500, max = 500, wide = false) {
   return `<label class="${wide ? "wide" : ""}">${label}<input required type=number step=any id="${id}" value="${v}" min="${min}" max="${max}"></label>`;
 }
 function controls() {
   $("bus").value = selected;
   $("loadFields").hidden = mode;
+  $("load").setAttribute("aria-pressed", !mode);
+  $("faults").setAttribute("aria-pressed", mode);
   $("load").classList.toggle("active", !mode);
   $("faults").classList.toggle("active", mode);
   const [type, p, q, s, g, v] = data[selected];
@@ -338,6 +345,10 @@ function controls() {
 }
 function pending() {
   dirty = true;
+  $("context").hidden = false;
+  $("context").textContent = "Results show the last successful run. Run the simulation to apply edits.";
+  $("status").removeAttribute("title");
+  for (const button of $("tabs").children) button.disabled = true;
   $("status").textContent = "Pending changes";
   $("status").className = "pending";
   $("export").disabled = true;
@@ -354,7 +365,7 @@ function selectBus(i) {
   controls();
   draw();
   if (mode) run();
-  else table();
+  else if (!dirty) table();
 }
 $("diagram").onclick = (e) => {
   let target = e.target.closest("[data-bus]");
@@ -363,15 +374,17 @@ $("diagram").onclick = (e) => {
     let k = +e.target.closest("[data-line]").dataset.line;
     lineIndex = lineIndex === k ? -1 : k;
     draw();
-    table();
+    if (!dirty) table();
   }
 };
 $("diagram").onkeydown = (e) => {
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
-    e.target
-      .closest("[data-bus],[data-line]")
-      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const target = e.target.closest("[data-bus],[data-line]");
+    if (!target) return;
+    const key = target.hasAttribute("data-line") ? "line" : "bus";
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document.querySelector(`[data-${key}="${target.dataset[key]}"]`)?.focus();
   }
 };
 $("bus").onchange = (e) => selectBus(+e.target.value);
@@ -393,9 +406,16 @@ $("scale").oninput = () => {
   pending();
 };
 function table() {
-  const tabs = mode ? ["Currents", "Buses", "Branches"] : ["Buses", "Branches"];
+  const tabs = mode ? ["Currents", "Phasors", "Buses", "Branches"] : ["Buses", "Branches", "Load sweep"];
+  $("caption").textContent = {
+    Currents: "RMS fault currents at bus " + (selected + 1) + ". Ground current equals three times the zero-sequence current.",
+    Phasors: "Fault-point RMS phasors. Angles use the slack reference and are omitted at zero magnitude.",
+    Buses: "Positive net power indicates injection into the network.",
+    Branches: "Both terminal powers point into the branch. Their real parts add up to the active loss.",
+    "Load sweep": "Each row scales all edited base demands. Generator setpoints stay fixed and the slack balances the network.",
+  }[tab];
   $("tabs").innerHTML = tabs
-    .map((t) => `<button class="${tab === t ? "active" : ""}">${t}</button>`)
+    .map((t) => `<button aria-pressed="${tab === t}" class="${tab === t ? "active" : ""}">${t}</button>`)
     .join("");
   if (tab === "Buses")
     rows = [
@@ -427,7 +447,7 @@ function table() {
   if (tab === "Currents")
     rows = [
       ["Bus", "Fault", "Path", "Current (pu)", "Angle (°)"],
-      ...amps.map((z, i) => [
+      ...study.currents.map((z, i) => [
         selected + 1,
         kind,
         ["Phase A", "Phase B", "Phase C", "Ground"][i],
@@ -435,6 +455,34 @@ function table() {
         abs(z) < 1e-10 ? "—" : fmt((Math.atan2(z[1], z[0]) * 180) / Math.PI, 2),
       ]),
     ];
+  if (tab === "Phasors") {
+    const polarRow = (z) => [
+      fmt(abs(z), 5),
+      abs(z) < 1e-10 ? "—" : fmt(Math.atan2(z[1], z[0]) * 180 / Math.PI, 2),
+    ];
+    rows = [
+      ["Bus", "Fault", "Component", "I (pu)", "I angle (°)", "V (pu)", "V angle (°)"],
+      ...["Phase A", "Phase B", "Phase C", "Zero", "Positive", "Negative"].map((name, i) => [
+        selected + 1, kind, name,
+        ...polarRow(i < 3 ? study.currents[i] : study.sequenceCurrent[i - 3]),
+        ...polarRow(i < 3 ? study.phaseVoltage[i] : study.sequenceVoltage[i - 3]),
+      ]),
+    ];
+  }
+  if (tab === "Load sweep") {
+    sweep ??= [50, 75, 100, 125, 150].map((percent) => {
+      const demand = data.reduce((s, b) => s + b[1], 0) * percent / 100;
+      try {
+        const result = solve(data, lines, percent / 100);
+        const min = Math.min(...result.volts);
+        return [percent, fmt(demand), fmt(result.loss), fmt(min, 5),
+          result.volts.indexOf(min) + 1, result.it];
+      } catch {
+        return [percent, fmt(demand), "Unsolved", "—", "—", "—"];
+      }
+    });
+    rows = [["Load (%)", "Demand (MW)", "Loss (MW)", "Min V (pu)", "Lowest bus", "Iterations"], ...sweep];
+  }
   $("results").innerHTML = rows
     .map(
       (r, i) =>
@@ -451,16 +499,23 @@ $("tabs").onclick = (e) => {
 function run() {
   try {
     const factor = $("scale").value / 100;
-    flow = solve(data, lines, factor);
+    const next = solve(data, lines, factor);
     const demand = data.reduce((s, b) => s + b[1], 0) * factor;
     if (mode)
-      amps = fault(
-        flow.V[selected],
+      study = faultStudy(
+        next.V[selected],
         kind,
         ...[0, 2, 4, 6].map((i) => params.slice(i, i + 2)),
       );
+    flow = next;
+    sweep = null;
+    $("context").hidden = !mode;
+    $("context").textContent = mode
+      ? "Fault at bus " + (selected + 1) + " · Diagram and profile show prefault values at " +
+        $("scale").value + "% demand. Sequence impedances are separate assumptions, shared across buses."
+      : "";
     const items = mode
-      ? amps.map((z, i) => [
+      ? study.currents.map((z, i) => [
           "wave",
           ["Phase A", "Phase B", "Phase C", "Ground"][i],
           fmt(abs(z)),

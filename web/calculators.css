@@ -1,0 +1,141 @@
+main, nav {
+  width: min(1160px, 94%);
+}
+.return {
+  margin-left: auto;
+}
+.actions .primary {
+  padding: 11px 16px;
+  font-size: 14px;
+  width: auto;
+}
+#choices {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  background: #e4eaf3;
+  padding: 5px;
+  border-radius: 12px;
+}
+#choices a {
+  background: transparent;
+  border: 0;
+  color: #425975;
+  white-space: normal;
+  padding: 11px 5px;
+  text-align: center;
+}
+#choices a:hover {
+  background: #ffffff80;
+}
+#choices a[aria-current] {
+  background: #fff;
+  color: #1154ce;
+  box-shadow: 0 1px 3px #16346d22;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 18px;
+  margin: 20px 0;
+  align-items: start;
+}
+#inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 20px;
+}
+input:invalid {
+  border-color: #bb6514;
+}
+#answer {
+  color: #c1d3eb;
+  background: radial-gradient(#27405a 1px, transparent 1px) center/20px 20px, #101f34;
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#answer b {
+  display: block;
+  color: #fff;
+  font-weight: 600;
+  font-size: 21px;
+}
+#answer b small {
+  font-size: 14px;
+}
+#answer > div:first-child b {
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: -1px;
+  color: #73deff;
+}
+#answer > div:first-child small {
+  font-size: 20px;
+  letter-spacing: 0;
+}
+#answer:has(div:nth-child(3)) {
+  grid-template-columns: 1fr 1fr;
+}
+#answer > div:first-child {
+  grid-column: 1/-1;
+}
+#answer > div + div {
+  border-top: 1px solid #40516a;
+  padding-top: 12px;
+}
+#answer .warning {
+  color: #ffcf80;
+}
+.method {
+  padding: 22px;
+}
+.method code {
+  display: block;
+  margin-top: 12px;
+  background: #eef5ff;
+  color: #1854a6;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: pre-line;
+}
+.method p {
+  line-height: 1.65;
+  margin-bottom: 0;
+}
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    margin: 14px 0;
+    gap: 14px;
+  }
+  #choices {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #choices a {
+    font-size: 13px;
+    flex: auto;
+    padding: 8px;
+  }
+  #inputs, .method, #answer {
+    padding: 16px;
+    gap: 12px;
+  }
+  nav .sub {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .return {
+    font-size: 12px;
+  }
+  .actions button, .actions .primary {
+    padding: 10px 4px;
+    font-size: 13px;
+  }
+}
