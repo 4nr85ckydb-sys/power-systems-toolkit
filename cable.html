@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cable sizing · GridLab</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studies.css">
+  <style>
+    main { width: min(1220px, 94%); }
+    .feeder { display: grid; grid-template-columns: 370px minmax(0,1fr); gap: 16px; align-items: start; }
+    #feeder-form { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: end; }
+    .assumptions { margin: 0 20px 20px; padding: 14px; background: #eef5ff; border-radius: 10px; }
+    .assumptions b { color: #114fbb; }
+    .assumptions p { margin: 6px 0 0; }
+    #selection { padding: 19px; background: #101f34; color: #c1d3eb; font-size: 14px; }
+    #selection strong { display: block; font-size: 26px; color: #73deff; margin: 4px 0; }
+    #selection p { margin: 5px 0 0; }
+    #selection .warn { color: #ffcf80; }
+    td, th { padding: 11px 14px; }
+    tr.selected { font-weight: 600; }
+    .fail { color: #99500a; }
+    .method { margin-top: 16px; padding: 16px 20px; }
+    summary { cursor: pointer; font-weight: 600; }
+    .method a { display: inline; padding: 0; border: none; color: #1154ce; white-space: normal; text-decoration: underline; }
+    @media(max-width: 1040px) {
+      .feeder { grid-template-columns: minmax(0,1fr); }
+      #feeder-form { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    }
+    @media(max-width: 700px) {
+      #feeder-form { grid-template-columns: repeat(2, minmax(0,1fr)); padding: 14px; gap: 14px; }
+      .assumptions { margin: 0 14px 14px; }
+      th, td { padding: 9px; font-size: 13px; }
+      .scroll :is(td, th):first-child { position: sticky; left: 0; background: #eef5ff; }
+    }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="heading">
+      <div>
+        <h1>Cable sizing</h1>
+        <div class="muted">IEC 60364-5-52 · Method C · Copper / PVC · Three loaded conductors</div>
+      </div>
+      <div class="actions">
+        <button id="example">Reset example</button>
+        <button class="xlsx" id="excel" disabled>Export Excel</button>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to screen the cable sizes.</noscript>
+    <div class="feeder">
+      <section class="panel">
+        <div class="top"><h2>Feeder conditions</h2><span class="muted">Balanced AC</span></div>
+        <form id="feeder-form" novalidate>
+          <label>Design current (A)<input name="current" type="number" step="any" min="0" required value="37"></label>
+          <label>Line voltage (V)<input name="voltage" type="number" step="any" min="0" max="1000" required value="400"></label>
+          <label>One-way length (m)<input name="lengthM" type="number" step="any" min="0" required value="100"></label>
+          <label>Lagging PF<input name="pf" type="number" step="any" min="0" max="1" required value="0.9"></label>
+          <label>Ambient air (°C)
+            <select name="ambient"><option>30</option><option>35</option><option selected>40</option><option>45</option><option>50</option></select>
+          </label>
+          <label>Touching circuits
+            <select name="circuits"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+          </label>
+          <label>Drop budget (%)<input name="budget" type="number" step="any" min="0" max="100" required value="3"></label>
+        </form>
+        <div class="assumptions muted">
+          <b>Single layer clipped to a wall</b>
+          <p>One 70 °C multicore cable per circuit with equal loading. Include the studied circuit in the count.</p>
+          <p>Use the remaining feeder budget after upstream drops. The 3% example is a study choice.</p>
+        </div>
+      </section>
+      <section class="panel">
+        <div id="selection" role="status"></div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Cable comparison">
+          <table aria-label="Current and voltage drop checks">
+            <thead><tr>
+              <th>mm²</th><th>Base A</th><th>Derated A</th><th>Drop V</th><th>Drop %</th><th>Checks</th>
+            </tr></thead>
+            <tbody id="candidates"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <details class="panel method">
+      <summary>Calculation method and sources</summary>
+      <p>Multiply the reference current by the air temperature and grouping factors. A candidate must carry the design current and stay within the drop budget. Comparisons use values before display rounding.</p>
+      <p>ΔV ≈ √3 × I × L × (R × PF + X × √(1 − PF²)). Use one-way km and per-phase Ω/km. We assume R = 22.5 / area in mm² and X = 0.08. Confirm the actual impedance with the cable maker.</p>
+      <p class="muted">Schneider Electric’s Electrical Installation Guide gives the
+        <a href="https://www.electrical-installation.org/enwiki/General_method_for_cable_sizing">current ratings and correction factors</a>
+        in G20, G12 and G16. The
+        <a href="https://fr.electrical-installation.org/frw/images/0/0a/G-Sizing-and-protection-of-conductors.pdf">2010 guide, chapter G §3.2</a>
+        gives the voltage drop approximation.
+      </p>
+    </details>
+    <footer>Educational screening only · Excludes harmonic and neutral loading, fault withstand and protective device checks. Verify installation details, local rules and manufacturer data with a qualified engineer.</footer>
+  </main>
+  <script src="report.js"></script>
+  <script src="studies.js"></script>
+  <script src="cable.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>IEC 60909 radial fault study · GridLab</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studies.css">
+  <style>
+    .iec-grid {display:grid; grid-template-columns:minmax(370px, .8fr) minmax(0, 1.3fr); gap:20px; margin-top:20px; align-items:start}
+    .iec-grid fieldset {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; border:0; padding:0; margin:0; min-width:0}
+    .iec-grid legend {font-size:14px; color:#1456bd; font-weight:650; margin-bottom:8px; padding:0}
+    .iec-grid label {font-size:13px; display:flex; flex-direction:column; justify-content:space-between}
+    .iec-grid input,.iec-grid select {padding:8px}
+    .iec-grid svg {display:block; width:100%; max-height:162px; background:radial-gradient(#dbe4f0 .85px, transparent 1px) 0 0/16px 16px,#fbfdff}
+    .iec-grid p {margin:14px 20px; font-size:14px; line-height:1.55}
+    .iec-grid td,.iec-grid th {padding:11px 16px}
+    .iec-grid .top {height:auto; min-height:52px; flex-wrap:wrap; padding:12px 20px}
+    .iec-grid .detail {margin-top:16px}
+    #iec-check {padding: 16px 20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:12px}
+    #iec-check label {font-size:13px}
+    #iec-verdict {padding:12px; background:#eaf3ff; border-radius:8px; color:#174e90}
+    #iec-verdict[data-result="outside"] {background:#fff2dd; color:#824502}
+    #iec-error {color:#a63120; background:#fff3ef; padding:12px; border-radius:8px; margin:10px 0; font-weight:600; position:sticky; top:0; z-index:1}
+    #iec-error:empty {display:none}
+    .iec-grid a {display:inline; border:0; padding:0; color:var(--blue); white-space:normal}
+    #iec-summary .metric {padding:0 6%; font-variant-numeric:tabular-nums}
+    #iec-summary .metric b {font-size:clamp(19px,2vw,26px)}
+    #iec-summary .metric:nth-child(odd) b {color:#155dc5}
+    .iec-grid .pair {min-width:0}
+    @media(max-width:900px){.iec-grid {grid-template-columns:1fr}.iec-grid td,.iec-grid th {padding:10px 8px; font-size:12px}}
+    @media(max-width:550px){#iec-summary .metric {font-size:12px}.iec-grid .top {padding:12px}.iec-grid p {margin:12px}.iec-grid form {padding:14px}}
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="heading">
+      <div>
+        <h1>Radial fault study</h1>
+        <div class="muted">IEC 60909-0:2016 subset · Three-phase bolted faults · Initial symmetrical RMS current</div>
+      </div>
+      <div class="actions">
+        <button id="iec-reset">Reset example</button>
+        <button id="iec-export" class="xlsx" disabled>Export Excel</button>
+      </div>
+    </section>
+    <div id="iec-summary" aria-live="polite"><div id="metrics"></div></div>
+    <div id="iec-error" role="alert"></div>
+    <div class="iec-grid">
+      <section class="panel">
+        <div class="top"><h2>Network data</h2><span class="muted">Updates as you edit</span></div>
+        <form id="iec-inputs"></form>
+      </section>
+      <div class="pair">
+        <section class="panel">
+          <div class="top"><h2>Two fault locations</h2><span class="muted">One supply · 50 or 60 Hz</span></div>
+          <svg viewBox="0 0 570 136" role="img" aria-label="Utility supply feeds a transformer. Fault A is at the low-voltage bus. Fault B is at the feeder end.">
+            <g stroke="#425d83" fill="white" stroke-width="3">
+              <path d="M61 58H524"/>
+              <circle cx="61" cy="58" r="19"/>
+              <path d="M49 58q6-15 12 0t12 0" fill="none"/>
+              <circle cx="176" cy="58" r="19"/><circle cx="199" cy="58" r="19" fill="none"/>
+              <path d="M290 32v52M514 32v52" stroke-width="6"/>
+              <path d="M290 58H514" stroke="#1261e9"/>
+            </g>
+            <g fill="#b85a05"><path id="iec-bolt" d="M318 30l-16 24h11l-6 23 19-30h-11Z"/><use href="#iec-bolt" x="224"/></g>
+            <g font-size="17" fill="#243d60" text-anchor="middle" font-weight="600">
+              <text x="61" y="111">Supply</text><text x="188" y="111">Transformer</text>
+              <text x="295" y="111">A · LV bus</text><text x="405" y="43">Feeder</text><text x="511" y="111">B · End</text>
+            </g>
+          </svg>
+          <div class="scroll"><table id="iec-table"></table></div>
+          <p class="muted">R and X are per phase, referred to the LV winding. Each location is studied separately. The two columns are operating scenarios for the same network.</p>
+        </section>
+        <section class="panel detail">
+          <div class="top"><h2>Verify against a reference</h2></div>
+          <p>Compare calculated maximum currents with a published example or an independent study of the same network. Set the allowed absolute difference in kA.</p>
+          <form id="iec-check">
+            <label>Reference A (kA)<input type="number" required min="0" step="any" name="refA" value="22.18"></label>
+            <label>Reference B (kA)<input type="number" required min="0" step="any" name="refB" value="21.24"></label>
+            <label>Tolerance (kA)<input type="number" required min="0" step="any" name="delta" value="0.005"></label>
+          </form>
+          <p id="iec-verdict" role="status"></p>
+          <p>Reset to reproduce the <a href="https://ieccalc.com/content/articles/guide-short-circuit-iec-60909">single-transformer example</a>. The maximum case gives 22.18 kA at A and 21.24 kA at B. The minimum supply and end temperature are illustrative.</p>
+          <p>Use utility fault currents at the primary voltage, which must match the transformer rating. Enter equivalent cable data for the entire route in Ω/km. Use the conductor temperature at fault end for the minimum case. Check the voltage factor against the equipment voltage limit.</p>
+          <p>We calculate I″k = cUₙ / (√3 |Z|). Only the maximum case applies transformer correction. The minimum case raises cable resistance by 0.4% per °C above 20 °C.</p>
+          <p>Educational subset of <a href="https://webstore.iec.ch/en/publication/24100">IEC 60909-0:2016</a>. The <a href="https://webstore.iec.ch/en/publication/68454">2026 revision</a> is outside this model. Excludes motors, generation, earth faults, parallel sources, peak and thermal duty. No device selection or compliance determination.</p>
+        </section>
+      </div>
+    </div>
+    <footer>Use verified equipment and utility data. Obtain independent engineering review.</footer>
+  </main>
+  <script src="report.js"></script>
+  <script src="studies.js"></script>
+  <script src="iec.js"></script>
+</body>
+</html>

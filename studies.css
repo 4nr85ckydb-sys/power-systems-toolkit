@@ -1,0 +1,50 @@
+#site-header nav {
+  width: min(1500px, 95%);
+  height: auto;
+  min-height: 66px;
+  gap: 12px;
+  padding: 10px 0;
+}
+#site-header .study-links {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  margin-left: 14px;
+}
+#site-header .study-links a {
+  margin: 0;
+  padding: 9px 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+#site-header a[aria-current] {
+  background: #e9f2ff;
+  color: #1057c6;
+}
+#site-header strong { margin-right: auto; }
+.actions .xlsx {
+  background: #11644e;
+  color: white;
+  border-color: #11644e;
+}
+.actions .xlsx:hover { background: #0c513f; }
+@media(max-width: 990px) {
+  #site-header nav { flex-wrap: wrap; gap: 6px; }
+  #site-header .study-links {
+    order: 3;
+    flex: 1 0 100%;
+    margin: 2px 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+  #site-header .study-links a { padding: 8px 3px; white-space: normal; }
+  .heading { flex-wrap: wrap; }
+}
+@media(max-width: 570px) {
+  #site-header .study-links { grid-template-columns: repeat(6, 1fr); }
+  #site-header .study-links a { grid-column: span 2; font-size: 13px; }
+  #site-header .study-links a:nth-child(n+4) { grid-column: span 3; }
+  .actions { flex-wrap: wrap; }
+  .actions button { font-size: 13px; padding: 9px 7px; gap: 4px; }
+  .actions button svg { display: none; }
+}
