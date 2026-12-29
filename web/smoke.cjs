@@ -71,6 +71,7 @@ const { readFile } = require("node:fs/promises");
         ["iec", "#metrics", /21\.24/, "min_ka", "#iec-export", "#iec-reset"],
       ]) {
         await page.click('a[href="' + name + '.html"]');
+        await page.waitForSelector(button + ":enabled");
         await checkWidth();
         assert.match(await page.innerText(output), value);
         await excel(button, name);
@@ -95,6 +96,7 @@ const { readFile } = require("node:fs/promises");
         assert(await page.isEnabled(button));
       }
       await page.click(".return");
+      await page.waitForSelector("#xlsx:enabled");
       console.log(width, "passed");
     }
     assert.deepEqual(errors, []);
