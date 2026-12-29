@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.0
+
+- Added A2 and B2 to method C for multicore cables. Compare copper with aluminium and PVC with XLPE insulation using current and voltage-drop constraints.
+- Added two-to-six-relay grading, pair filters and multi-stage Excel reports. The Python `relay_chain` function accepts an ordered sequence of relays.
+- Added the IEC 60909-0:2026 radial LV study with single-fed peak currents, calculation trace and 2016 compatibility. The CLI and website default to 2026. Existing direct Python calls retain the 2016 default.
+- Extended CLI, CSV, workbook, browser and cross-language tests.
+
 ## v0.6.0
 
 - Added native Excel export across GridLab and the Python CLI. Python reports use openpyxl. Browser reports work offline.

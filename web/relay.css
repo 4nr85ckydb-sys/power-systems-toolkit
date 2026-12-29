@@ -3,6 +3,23 @@
   grid-template-columns: 340px minmax(0, 1fr);
   gap: 20px;
 }
+#stages {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 358px;
+  scroll-snap-type: y proximity;
+  overflow: auto;
+  padding: 3px 6px 3px 3px;
+}
+#chain-actions { display: flex; gap: 8px; }
+#chain-actions button { flex: 1; padding: 8px 5px; }
+#add-relay { color: #1553bc; background: #eef5ff; }
+#pair-filter, #jump-relay { width: 127px; margin: 0; padding-block: 6px; }
+#pair-filter[hidden], #jump-relay[hidden] { display: none; }
+#stages fieldset { scroll-snap-align: start; }
+#reading > div { margin: 4px 0; }
+#reading b { font-weight: 600; }
 #relay-inputs fieldset {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -35,16 +52,15 @@
   color: #3a4d68;
   font-size: 13px;
 }
-.curve-key span::before {
+.curve-key .flag::before {
   content: "";
   display: inline-block;
   width: 18px;
-  border-top: 3px solid #1261e9;
+  border-top: 6px solid #d45130;
   margin: 0 6px 3px 0;
 }
-.curve-key span:nth-child(2)::before { border-color: #078574; border-top-style: dashed; }
-.curve-key span:nth-child(3)::before { border-color: #d45130; border-width: 6px; }
-.curve-key span:nth-child(4)::before { border-color: #8053ad; border-width: 6px; }
+.curve-key .missing::before { border-color: #8053ad; }
+.curve-key svg { margin-right: 5px; }
 #probe { padding: 18px 22px 10px; }
 #reading, #amps { font-variant-numeric: tabular-nums; }
 #reading { margin-top: 12px; font-size: 15px; }
@@ -59,12 +75,14 @@
 .actions #export { width: auto; padding: 10px 15px; font-size: 14px; }
 @media (max-width: 880px) {
   .relay-grid { grid-template-columns: minmax(0,1fr); }
-  #relay-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  #stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
   #problem { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
   .relay-grid .top, #samples .top { padding-inline: 12px; }
   .curve-key { display: grid; grid-template-columns: auto auto; }
-  #relay-inputs { display: flex; }
+  #stages { display: flex; }
+  #pair-filter, #jump-relay { font-size: 13px; width: 114px; padding-left: 6px; }
+  .relay-grid .top { height: auto; min-height: 60px; flex-wrap: wrap; padding-block: 8px; }
   .actions #export { padding: 8px; }
 }

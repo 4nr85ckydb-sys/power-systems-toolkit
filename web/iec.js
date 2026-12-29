@@ -1,4 +1,4 @@
-// Equivalent voltage source method for a radial network, 2016 edition.
+// Equivalent voltage source method shared by the two editions for this radial network.
 // All impedances below are per phase in milliohms on the LV side.
 (() => {
   const groups = [
@@ -24,8 +24,14 @@
     ]],
   ];
   const fields = groups.flatMap(([, items]) => items);
-  const example = Object.fromEntries(fields.map(([key, , , value]) => [key, value]));
+  const example = {edition: 2026, ...Object.fromEntries(fields.map(([key, , , value]) => [key, value]))};
+  const references = {
+    2026: ["6.7", "6.3.3, Eq. 17", "7.1.3(c)", "7.1.3, Eq. 50", "7.2", "8.1, Eqs. 58, 60"],
+    2016: ["6.2", "6.3.3, Eq. 12a", "7.1.2", "7.1.2, Eq. 32", "7.2", "8.1"],
+  };
   function study(p) {
+    const edition = p.edition === undefined ? 2016 : p.edition;
+    if (![2016, 2026].includes(edition)) throw Error("Choose edition 2016 or 2026.");
     for (const [key, label] of fields) {
       if (!Number.isFinite(p[key]) || p[key] < 0)
         throw Error(label + " requires a finite, non-negative number.");
@@ -51,6 +57,7 @@
       const xq = 1000 * supply * (p.rated_lv_v / (1000 * p.supply_kv)) ** 2 /
         Math.hypot(1, p.r_over_x);
       const rq = p.r_over_x * xq;
+      // Only the maximum uses the correction. IEC 60909-0:2026 §7.1.3(c).
       const kt = max ? 0.95 * cMax / (1 + 0.6 * x) : 1;
       const rt = kt * r * base, xt = kt * x * base;
       const rl = p.length_m * p.r20_ohm_km * (max ? 1 : 1 + 0.004 * (p.end_temp_c - 20));
@@ -58,12 +65,20 @@
       const bus = Math.hypot(rq + rt, xq + xt);
       const end = Math.hypot(rq + rt + rl, xq + xt + xl);
       const phase = c * p.voltage_v / Math.sqrt(3);
-      const result = {c, kt, rq, xq, rt, xt, rl, xl, bus, end, bus_ka: phase / bus, feeder_ka: phase / end};
+      const kappa = (R, X) => 1.02 + 0.98 * Math.exp(-3 * R / X);
+      const bus_kappa = kappa(rq + rt, xq + xt);
+      const feeder_kappa = kappa(rq + rt + rl, xq + xt + xl);
+      const result = {
+        c, kt, rq, xq, rt, xt, rl, xl, bus, end, bus_kappa, feeder_kappa,
+        bus_ka: phase / bus, feeder_ka: phase / end,
+        bus_peak_ka: Math.SQRT2 * bus_kappa * (phase / bus),
+        feeder_peak_ka: Math.SQRT2 * feeder_kappa * (phase / end),
+      };
       if (!Object.values(result).every(Number.isFinite) || !xq || !xt || !result.feeder_ka)
         throw Error("Check input magnitudes. The result is outside the numeric range.");
       return result;
     }
-    return { maximum: scenario(true), minimum: scenario(false) };
+    return { edition, maximum: scenario(true), minimum: scenario(false) };
   }
   if (typeof window === "undefined") {
     module.exports = { study, example };
@@ -72,7 +87,9 @@
   const el = id => document.getElementById("iec-" + id);
   const form = el("inputs"), metrics = document.getElementById("metrics");
   const outputs = [
-    ["bus_ka", "A · LV bus", "kA"], ["feeder_ka", "B · Feeder end", "kA"],
+    ["bus_ka", "A · LV bus RMS", "kA"], ["feeder_ka", "B · End RMS", "kA"],
+    ["bus_peak_ka", "A · Peak", "kA"], ["feeder_peak_ka", "B · Peak", "kA"],
+    ["bus_kappa", "A · κ", ""], ["feeder_kappa", "B · κ", ""],
     ["c", "LV voltage factor c", ""], ["kt", "Transformer Kₜ", ""],
     ["rq", "Supply R", "mΩ"], ["xq", "Supply X", "mΩ"],
     ["rt", "Transformer R", "mΩ"], ["xt", "Transformer X", "mΩ"],
@@ -82,6 +99,7 @@
   const format = (n, places) =>
     (n && (n < 0.5 * 10 ** -places || n >= 1e6)) ? n.toExponential(2) : n.toFixed(places);
   const check = el("check"), verdict = el("verdict");
+  const editionInput = el("edition");
   function refresh() {
     verdict.textContent = "";
     verdict.hidden = true;
@@ -90,6 +108,18 @@
       const input = form.elements[key];
       return [key, input.type === "number" ? input.valueAsNumber : Number(input.value)];
     }));
+    p.edition = Number(editionInput.value);
+    const trace = [
+      ["Utility", "Refer impedance through rated turns ratio"],
+      ["Maximum Kₜ", "0.95 cmax / (1 + 0.6 xₜ)"],
+      ["Minimum Kₜ", "1.0"],
+      ["Minimum R", "R₂₀ × [1 + 0.004 (θend − 20)]"],
+      ["RMS I″k", "cUₙ / (√3 |Z|)"],
+      ["Peak iₚ", "√2 κ I″k, κ = 1.02 + 0.98 exp(−3R/X)"],
+    ].map(([name, formula], i) => [name, formula, references[p.edition][i]]);
+    el("year").textContent = p.edition;
+    el("trace").innerHTML = trace.map(([name, formula, section]) =>
+      `<li><b>${name}</b> · §${section}<br>${formula}</li>`).join("");
     try {
       const {maximum, minimum} = study(p);
       el("error").textContent = "";
@@ -121,11 +151,13 @@
       ).join("   /   ") + ". This checks numerical agreement only.";
       el("export").onclick = () => window.downloadReport("IEC 60909", [
         {name:"Inputs", rows:[["Name","Value","Unit"],
+          ["IEC 60909-0 edition", p.edition, ""],
           ...fields.map(([key, label, unit]) => [label, p[key], unit]),
-          ["Scope", "2016 subset, three-phase RMS, single source. No compliance assessment.", ""]]},
+          ["Scope", "Three-phase RMS and peak, single source. No compliance assessment.", ""]]},
         {name:"Maximum comparison", rows:[
           ["Location", "Calculated kA", "Reference kA", "Difference kA", "Tolerance kA", "Result"], ...comparison]},
         {name:"Results", rows:[["Quantity","Maximum","Minimum","Unit"], ...rows]},
+        {name:"Method", rows:[["Step", "Model", "IEC 60909-0:" + p.edition + " clause"], ...trace]},
       ]);
       el("export").disabled = false;
     } catch (error) {
@@ -145,6 +177,7 @@
   check.oninput = refresh;
   check.onsubmit = e => e.preventDefault();
   form.oninput = refresh;
+  editionInput.onchange = refresh;
   form.onsubmit = e => e.preventDefault();
   el("reset").onclick = () => { form.reset(); check.reset(); refresh(); };
   refresh();

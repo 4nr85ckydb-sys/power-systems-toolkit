@@ -33,3 +33,19 @@ test("Inconsistent or missing data throw before reporting", () => {
                      {voltage_v: 1001}, {end_temp_c: 19}, {length_m: -1}, {supply_kv: 0}])
     assert.throws(() => study({...example, ...bad}));
 });
+
+test("Both editions reproduce the radial benchmark, including single-fed peaks", () => {
+  for (const edition of [2026, 2016]) {
+    const result = study({...example, edition});
+    assert.equal(result.edition, edition);
+    assert.equal(result.maximum.bus_peak_ka.toFixed(2), "46.15");
+    assert.equal(result.maximum.feeder_peak_ka.toFixed(2), "43.19");
+    assert.equal(result.minimum.kt, 1);
+    assert.equal(result.minimum.feeder_peak_ka.toFixed(2), "37.19");
+    const wide = study({...example, edition, tolerance_percent: 10});
+    assert.equal(wide.maximum.c, 1.1);
+    assert.equal(wide.minimum.c, 0.9);
+    assert.equal(wide.minimum.kt, 1);
+  }
+  assert.throws(() => study({...example, edition: 2025}), /edition/);
+});

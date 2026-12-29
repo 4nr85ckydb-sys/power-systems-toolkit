@@ -76,11 +76,43 @@ Defaults reproduce the educational examples. Consult each command's
 `--help` for the input flags. Replace every example value with verified
 study data when comparing cases.
 
-- [Cable sizing](cable.md) checks current and feeder voltage drop for eight
-  method C candidates. If every selected flag is false, none passed both checks.
-- [Relay coordination](relay.md) uses NI (normal), VI (very) or EI (extremely)
-  inverse curves. A blank exported time means no pickup. The gap is unavailable
-  if either relay fails to pick up.
-- [IEC 60909](iec60909.md) returns the voltage and transformer factors plus
-  initial symmetrical currents at both locations. The browser also compares
-  maximum currents with reference values and a user-defined absolute tolerance.
+### Compare cables
+
+```sh
+gridlab cable --method B2 --material Al --insulation XLPE --csv aluminium.csv
+gridlab cable --method A2 --material Cu --insulation PVC --xlsx conduit.xlsx
+```
+
+Choose A2 for conduit in a thermally insulated wall, B2 for conduit on
+a wall, or C for direct attachment to a wall. The defaults are C, Cu
+and PVC. The first command screens 16–70 mm² aluminium candidates.
+At 37 A over 100 m, 16 mm² passes the current check but exceeds the 3%
+drop budget. The first match is 25 mm². If no row is selected, no tested
+size passed both checks. [See assumptions and data sources](cable.md).
+
+### Grade multiple relays
+
+```sh
+gridlab relay --add-relay NI 400 0.3 --add-relay VI 500 0.6 --xlsx chain.xlsx
+```
+
+The downstream and upstream settings define R1 and R2. Append up to four
+relays in order toward the source, each with a curve (NI, VI or EI), primary
+pickup in amperes and time multiplier. The example grades R1–R2, R2–R3 and
+R3–R4 at the same 101 currents, producing 303 rows. A blank exported time
+means no pickup. A missing gap never qualifies as a pass. The required
+interval applies separately to each pair. [Read the relay model](relay.md).
+
+### Select the fault-study edition
+
+```sh
+gridlab iec --edition 2026 --xlsx radial-2026.xlsx
+gridlab iec --edition 2016 --csv radial-2016.csv
+```
+
+The CLI and website default to 2026. The direct Python function keeps
+2016 as its default for existing callers. Both editions share the radial
+equations implemented here. The output records the edition, factors,
+initial symmetrical RMS and prospective peak currents at each location.
+The browser also compares maximum RMS currents with reference values.
+[Review the scope and edition cross-reference](iec60909.md).

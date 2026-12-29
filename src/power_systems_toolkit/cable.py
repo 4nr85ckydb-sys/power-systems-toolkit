@@ -6,11 +6,40 @@ import math
 from .calculations import _positive, voltage_drop_3ph
 
 
-# Schneider Electrical Installation Guide G20 (method C), G12, G16.
-# One copper/PVC multicore cable per circuit, one layer on a wall.
-_RATINGS = {4: 32, 6: 41, 10: 57, 16: 76, 25: 96, 35: 119, 50: 144, 70: 184}
-_TEMPERATURE = {30: 1.0, 35: 0.94, 40: 0.87, 45: 0.79, 50: 0.71}
-_GROUPING = {1: 1.0, 2: 0.85, 3: 0.79, 4: 0.75}
+# Three loaded cores. Schneider G20, G12, G16 and TiSoft B.52.5.
+_AREAS = {"Cu": (4, 6, 10, 16, 25, 35, 50, 70), "Al": (16, 25, 35, 50, 70)}
+_RATINGS = {
+    ("Cu", "PVC"): {
+        "A2": (23, 29, 39, 52, 68, 83, 99, 125),
+        "B2": (27, 34, 46, 62, 80, 99, 118, 149),
+        "C": (32, 41, 57, 76, 96, 119, 144, 184),
+    },
+    ("Al", "PVC"): {
+        "A2": (41, 53, 65, 78, 98),
+        "B2": (48, 62, 77, 92, 116),
+        "C": (59, 73, 90, 110, 140),
+    },
+    ("Cu", "XLPE"): {
+        "A2": (30, 38, 51, 68, 89, 109, 130, 164),
+        "B2": (35, 44, 60, 80, 105, 128, 154, 194),
+        "C": (40, 52, 71, 96, 119, 147, 179, 229),
+    },
+    ("Al", "XLPE"): {
+        "A2": (55, 71, 87, 104, 131),
+        "B2": (64, 84, 103, 124, 156),
+        "C": (76, 90, 112, 136, 174),
+    },
+}
+_RESISTIVITY = {  # Ω mm²/km
+    "PVC": {"Cu": 22.5, "Al": 36.0},
+    "XLPE": {"Cu": 23.7, "Al": 37.6},
+}
+_TEMPERATURE = {
+    "PVC": {30: 1.0, 35: 0.94, 40: 0.87, 45: 0.79, 50: 0.71},
+    "XLPE": {30: 1.0, 35: 0.96, 40: 0.91, 45: 0.87, 50: 0.82},
+}
+_ON_WALL = {1: 1.0, 2: 0.85, 3: 0.79, 4: 0.75}
+_ENCLOSED = {1: 1.0, 2: 0.80, 3: 0.70, 4: 0.65}
 
 
 @dataclass(frozen=True)
@@ -47,12 +76,17 @@ def size_cable_3ph(
     ambient_c: int = 40,
     circuits: int = 2,
     max_drop_percent: float = 3.0,
+    method: str = "C",
+    material: str = "Cu",
+    insulation: str = "PVC",
 ) -> CableStudy:
-    """Screen 4–70 mm² method C, 70 °C PVC copper feeders for two constraints.
+    """Check capacity and voltage drop for 70 °C PVC or 90 °C XLPE feeders.
 
     Use balanced lagging load, line-to-line RMS volts, one-way metres and a
     feeder-only drop budget. Assume three loaded conductors, no harmonics and
-    one layer of 1–4 equally loaded touching multicore cables on a wall.
+    1–4 equally loaded touching multicore cables. Use Cu (4–70 mm²) or Al
+    (16–70 mm²). For A2 and B2 the cables share a conduit in an insulated
+    wall or on a wall respectively. C means a single layer clipped to a wall.
     Ambient air must be 30–50 °C in 5 °C steps. No interpolation, protection
     coordination, short-circuit withstand or complete installation assessment.
     """
@@ -67,18 +101,27 @@ def size_cable_3ph(
         raise ValueError("power_factor must not exceed 1")
     if max_drop_percent >= 100:
         raise ValueError("max_drop_percent must be below 100")
-    if ambient_c not in _TEMPERATURE:
+    if insulation not in ("PVC", "XLPE"):
+        raise ValueError("insulation must be PVC or XLPE")
+    if ambient_c not in _TEMPERATURE[insulation]:
         raise ValueError("ambient_c must be 30, 35, 40, 45 or 50")
-    if isinstance(circuits, bool) or circuits not in _GROUPING:
+    if material not in ("Cu", "Al"):
+        raise ValueError("material must be Cu or Al")
+    if method not in ("A2", "B2", "C"):
+        raise ValueError("method must be A2, B2 or C")
+    grouping = _ON_WALL if method == "C" else _ENCLOSED
+    if isinstance(circuits, bool) or circuits not in grouping:
         raise ValueError("circuits must be 1, 2, 3 or 4")
 
-    kt, kg = _TEMPERATURE[ambient_c], _GROUPING[circuits]
+    kt, kg = _TEMPERATURE[insulation][ambient_c], grouping[circuits]
+    rho = _RESISTIVITY[insulation][material]
+    ratings = _RATINGS[material, insulation][method]
     candidates = []
-    for area, rating in _RATINGS.items():
+    for area, rating in zip(_AREAS[material], ratings, strict=True):
         # Two hundredth-precision factors give four exact decimal places.
         capacity = round(rating * kt * kg, 4)
         drop = voltage_drop_3ph(
-            current_a, length_m / 1000, 22.5 / area, 0.08, power_factor, voltage_v
+            current_a, length_m / 1000, rho / area, 0.08, power_factor, voltage_v
         )
         if not math.isfinite(drop.voltage_drop_percent) or drop.voltage_drop_percent <= 0:
             raise ValueError("voltage drop outside numeric range")

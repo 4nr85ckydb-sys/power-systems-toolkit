@@ -60,3 +60,15 @@ def test_browser_xlsx():
     assert book["Results"]["B2"].value == 1.017671
     assert book["Results"].auto_filter.ref == "A1:B2"
     assert book["Results"].freeze_panes == "A2"
+
+
+def test_chain_settings_round_trip(tmp_path):
+    path = tmp_path / "chain.xlsx"
+    main(["relay", "--add-relay", "EI", "400", "0.55", "--xlsx", str(path)])
+    book = load_workbook(BytesIO(path.read_bytes()))
+    settings = dict(book["Inputs"].values)
+    assert settings["r3_curve"] == "EI"
+    assert settings["r3_pickup_a"] == 400
+    assert settings["r3_tms"] == 0.55
+    assert book["Results"].max_row == 203
+    assert book["Results"]["G203"].value == "R2-R3"

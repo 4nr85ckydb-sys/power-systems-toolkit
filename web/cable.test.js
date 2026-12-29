@@ -25,8 +25,23 @@ test("exact limits and no match", () => {
   assert.equal(run({ lengthM: 1000 }).selected, undefined);
 });
 
+test("compare installation methods for each conductor and insulation", () => {
+  for (const [material, insulation, expected] of [
+    ["Cu", "PVC", [25, 16, 16]], ["Al", "PVC", [35, 25, 25]],
+    ["Cu", "XLPE", [16, 16, 16]], ["Al", "XLPE", [25, 25, 25]],
+  ]) {
+    const cases = ["A2", "B2", "C"].map(method => run({ method, material, insulation }));
+    assert.deepEqual(cases.map(s => s.selected.area), expected);
+    assert.deepEqual(cases.map(s => s.kg), [0.80, 0.80, 0.85]);
+  }
+  const first = run({ method: "B2", material: "Al", insulation: "XLPE" }).rows[0];
+  assert.equal(first.capacity, 46.592);
+  assert.ok(Math.abs(first.percent - 3.44440967) < 1e-8);
+});
+
 test("invalid and unsupported conditions", () => {
   for (const options of [
+    { method: "A1" }, { material: "Steel" }, { insulation: "EPR" },
     { ambient: 37 }, { circuits: 5 }, { pf: 1.1 }, { current: NaN }, { lengthM: 0 },
     { voltage: 1001 }, { budget: 100 }, { current: Infinity },
   ]) assert.throws(() => run(options));

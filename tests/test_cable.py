@@ -29,7 +29,30 @@ def test_exact_capacity_and_no_match():
     assert size_cable_3ph(37, 400, 1000, 1).selected_mm2 is None
 
 
+@pytest.mark.parametrize("material, insulation, expected", [
+    ("Cu", "PVC", [25, 16, 16]), ("Al", "PVC", [35, 25, 25]),
+    ("Cu", "XLPE", [16, 16, 16]), ("Al", "XLPE", [25, 25, 25]),
+])
+def test_method_comparison(material, insulation, expected):
+    studies = [
+        size_cable_3ph(37, 400, 100, 0.9, method=m, material=material, insulation=insulation)
+        for m in ("A2", "B2", "C")
+    ]
+    assert [s.selected_mm2 for s in studies] == expected
+    assert [s.grouping_factor for s in studies] == [0.8, 0.8, 0.85]
+    assert all(s.candidates[0].area_mm2 == (4 if material == "Cu" else 16) for s in studies)
+
+
+def test_xlpe_aluminium_in_surface_conduit():
+    study = size_cable_3ph(37, 400, 100, 0.9, method="B2", material="Al", insulation="XLPE")
+    first = study.candidates[0]
+    assert first.capacity_a == 46.592  # 64 × 0.91 × 0.80
+    assert first.voltage_drop_percent == pytest.approx(3.44440967)
+    assert first.current_ok and not first.drop_ok
+
+
 @pytest.mark.parametrize("field, value", [
+    ("method", "D1"), ("material", "Steel"), ("insulation", "EPR"),
     ("ambient_c", 37), ("circuits", 5), ("circuits", True),
     ("voltage_v", 1001), ("length_m", 0), ("current_a", -1),
     ("power_factor", 1.1), ("max_drop_percent", 100),

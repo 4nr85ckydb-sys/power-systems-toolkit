@@ -11,7 +11,7 @@ def report(capsys, command):
     return list(csv.DictReader(capsys.readouterr().out.splitlines()))
 
 
-@pytest.mark.parametrize("study", ["flow", "fault", "radial"])
+@pytest.mark.parametrize("study", ["flow", "fault", "radial", "cable", "relay", "iec"])
 def test_help(capsys, study):
     with pytest.raises(SystemExit) as exit_info:
         main([study, "--help"])
@@ -77,3 +77,48 @@ def test_invalid_input_has_no_partial_output(tmp_path, command):
         main([*command.split(), "--csv", str(path)])
     assert exit_info.value.code == 2
     assert not path.exists()
+
+
+@pytest.mark.parametrize("material", ["Cu", "Al"])
+@pytest.mark.parametrize("method", ["A2", "B2", "C"])
+@pytest.mark.parametrize("insulation", ["PVC", "XLPE"])
+def test_cable_variants(capsys, material, method, insulation):
+    rows = report(capsys, f"cable --material {material} --method {method} --insulation {insulation}")
+    assert len(rows) == (8 if material == "Cu" else 5)
+    assert all(row["method"] == method and row["material"] == material
+               and row["insulation"] == insulation for row in rows)
+    passes = [row for row in rows if row["current_ok"] == row["drop_ok"] == "True"]
+    assert passes and [row for row in rows if row["selected"] == "True"] == passes[:1]
+
+
+def test_relay_series(capsys):
+    rows = report(capsys, "relay --add-relay VI 400 0.4 --add-relay EI 700 0.6")
+    assert len(rows) == 303
+    assert [row["pair"] for row in rows[::101]] == ["R1-R2", "R2-R3", "R3-R4"]
+    assert rows[101]["downstream_s"] == rows[0]["upstream_s"]
+    assert rows[202]["upstream_s"] == rows[202]["gap_s"] == ""
+    assert rows[202]["meets_margin"] == "False"
+    assert float(rows[-1]["upstream_s"]) == pytest.approx(0.6 * 80 / ((4000 / 700)**2 - 1))
+
+
+def test_iec_editions(capsys):
+    current = report(capsys, "iec")
+    legacy = report(capsys, "iec --edition 2016")
+    assert [r["edition"] for r in current] == ["2026", "2026"]
+    assert [r["edition"] for r in legacy] == ["2016", "2016"]
+    for key, expected in (("bus_peak_ka", 46.15), ("feeder_peak_ka", 43.19)):
+        assert float(current[0][key]) == pytest.approx(expected, abs=0.005)
+        assert current[0][key] == legacy[0][key]
+
+
+@pytest.mark.parametrize("command", [
+    "iec --edition 2018", "cable --material steel", "cable --method D1",
+    "cable --insulation PE", "relay --add-relay NI 200 nan",
+    "relay --add-relay EI bad 0.1", "relay --add-relay VI 0 0.1",
+    "relay" + " --add-relay VI 300 0.2" * 5,
+])
+def test_invalid_extended_options(tmp_path, command):
+    with pytest.raises(SystemExit) as error:
+        main([*command.split(), "--xlsx", str(tmp_path / "study.xlsx")])
+    assert error.value.code == 2
+    assert not list(tmp_path.iterdir())

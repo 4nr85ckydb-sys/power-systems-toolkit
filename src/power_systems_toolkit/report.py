@@ -39,6 +39,9 @@ def write_report(path, study, inputs, rows):
             ws.row_dimensions[row[0].row].height = 25 if name == "Results" else 40
 
     sheet("Results", [list(rows[0]), *[list(row.values()) for row in rows]])
+    inputs = dict(inputs)
+    for n, (curve, pickup, tms) in enumerate(inputs.pop("add_relay", []), 3):
+        inputs.update({f"r{n}_curve": curve, f"r{n}_pickup_a": float(pickup), f"r{n}_tms": float(tms)})
     sheet("Inputs", [["Parameter", "Value"]] + [
         [key, str(value) if isinstance(value, (complex, list)) else value]
         for key, value in inputs.items() if key not in {"csv", "xlsx", "study"} and value is not None
@@ -53,8 +56,8 @@ def write_report(path, study, inputs, rows):
             "fault": "IEEE 14-bus prefault voltage. Separate sequence equivalents.",
             "radial": "Single source. Three-phase bolted fault without IEC corrections.",
             "relay": "Sampled ideal inverse curves. No guarantee between points.",
-            "cable": "Method C, PVC copper, three loaded cores. Only capacity and feeder drop.",
-            "iec": "IEC 60909-0:2016 subset. Initial symmetrical three-phase RMS only.",
+            "cable": "Three loaded conductors. Capacity and feeder drop only.",
+            "iec": f"IEC 60909-0:{inputs.get('edition')} subset. Radial three-phase RMS and peak.",
         }[study]],
         ["Documentation", "https://github.com/4nr85ckydb-sys/power-systems-toolkit"],
     ])

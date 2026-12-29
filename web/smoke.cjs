@@ -77,6 +77,14 @@ const { readFile } = require("node:fs/promises");
         await excel(button, name);
         if (name === "iec") {
           assert.equal(await page.getAttribute("#iec-verdict", "data-result"), "within");
+          assert.equal(await page.inputValue("#iec-edition"), "2026");
+          assert.match(await page.innerText("#iec-table"), /46\.14/);
+          assert.match(await page.innerText("#iec-table"), /43\.19/);
+          const trace = await page.innerText("#iec-trace");
+          await page.selectOption("#iec-edition", "2016");
+          assert.equal(await page.innerText("#iec-year"), "2016");
+          assert.notEqual(await page.innerText("#iec-trace"), trace);
+          await page.selectOption("#iec-edition", "2026");
           await page.fill('[name=refA]', "30");
           assert.equal(await page.getAttribute("#iec-verdict", "data-result"), "outside");
         }
@@ -84,10 +92,31 @@ const { readFile } = require("node:fs/promises");
           assert.match(await page.innerText(output), /1 below target/);
           await page.fill("[name=upTms]", "0.21");
           assert.match(await page.innerText(output), /All 101/);
+          for (let i = 3; i <= 6; i++) await page.click("#add-relay");
+          assert(await page.isDisabled("#add-relay"));
+          assert.equal(await page.locator("#checks tr").count(), 505);
+          await page.selectOption("[name=r3Curve]", "VI");
+          await page.fill("[name=r3Pickup]", "800");
+          await page.selectOption("#pair-filter", "2");
+          assert.equal(await page.locator("#checks tr").count(), 101);
+          assert.match(await page.innerText("#checks"), /no pickup/i);
+          await checkWidth();
+          await excel(button, "six-relays");
+          await page.click("#remove-relay");
+          assert.equal(await page.locator("#checks tr").count(), 404);
         }
         if (name === "cable") {
           await page.fill("[name=budget]", "3.31");
           assert.match(await page.innerText(output), /10 mm²/);
+          await page.fill("[name=budget]", "3");
+          await page.selectOption("[name=method]", "A2");
+          await page.selectOption("[name=material]", "Al");
+          await page.selectOption("[name=insulation]", "XLPE");
+          await page.selectOption("[name=method]", "B2");
+          assert.match(await page.innerText(output), /25 mm²/);
+          assert.equal(await page.locator("#candidates tr").count(), 5);
+          await checkWidth();
+          await excel(button, "aluminium-xlpe");
         }
         await page.fill('input[name="' + field + '"]', "-1");
         assert(await page.isDisabled(button));

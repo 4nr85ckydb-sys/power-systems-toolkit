@@ -24,21 +24,21 @@ Explore an IEEE 14-bus network, run fault studies and check electrical calculati
 
 | Study | Worked example | Model and sources |
 |---|---|---|
-| [Cable sizing](https://4nr85ckydb-sys.github.io/power-systems-toolkit/cable.html) | At 37 A and 100 m, 10 mm² carries the load but exceeds the 3% drop budget. Compare all eight candidates. | [IEC 60364-5-52 method C, PVC copper](docs/cable.md) |
-| [Relay coordination](https://4nr85ckydb-sys.github.io/power-systems-toolkit/relay.html) | The example misses its target at 4,000 A. Inspect the curves and compare the result with an upstream multiplier of 0.21. | [Two inverse-time elements and 101 samples](docs/relay.md) |
-| [IEC 60909 verification](https://4nr85ckydb-sys.github.io/power-systems-toolkit/iec.html) | Check two maximum currents against independent reference values and inspect a separate minimum scenario. | [IEC 60909-0:2016 subset for radial LV networks](docs/iec60909.md) |
+| [Cable sizing](https://4nr85ckydb-sys.github.io/power-systems-toolkit/cable.html) | At 37 A and 100 m, 10 mm² carries the load but exceeds the 3% drop budget. Compare copper and aluminium across three installation methods with PVC or XLPE insulation. | [IEC 60364-5-52 methods A2, B2 and C](docs/cable.md) |
+| [Relay coordination](https://4nr85ckydb-sys.github.io/power-systems-toolkit/relay.html) | Add upstream relays and inspect each adjacent pair. Try filtering to the pair with the smallest gap. | [Two to six relays, 101 samples per pair](docs/relay.md) |
+| [IEC 60909 verification](https://4nr85ckydb-sys.github.io/power-systems-toolkit/iec.html) | Compare initial RMS and peak currents at the LV bus and feeder end. Check maximum RMS results against a reference. | [IEC 60909-0:2026 and 2016 radial LV scope](docs/iec60909.md) |
 
 Use **Export Excel** on any study to save a multi-sheet snapshot with inputs and results. The network simulator also offers **CSV** for the active table. For offline use, [download the repository](https://github.com/4nr85ckydb-sys/power-systems-toolkit/archive/refs/heads/main.zip), extract it and open `web/index.html` in a modern browser.
 
-> Educational model, version 0.6.0. The network has fixed bus types and no automatic generator limit enforcement. Verify inputs and results independently before engineering use. These studies do not establish protection settings or standards compliance.
+> Educational model, version 0.7.0. The network has fixed bus types and no automatic generator limit enforcement. Verify inputs and results independently before engineering use. These studies do not establish protection settings or standards compliance.
 
 ## Python API
 
 | Calculation | Function | Output |
 |---|---|---|
 | Cable screening | `size_cable_3ph` | Corrected capacity, drop and first matching candidate |
-| Relay grading | `Relay`, `relay_coordination` | Operating times, margins and missing pickup |
-| Radial LV study | `iec60909_3ph` | Source, transformer and cable impedances, maximum and minimum RMS kA |
+| Relay grading | `Relay`, `relay_coordination`, `relay_chain` | Operating times, margins and missing pickup |
+| Radial LV study | `iec60909_3ph` | Source, transformer and cable impedances, initial RMS and peak kA for both cases |
 | AC power flow | `build_ybus`, `solve_load_flow` | Admittance, voltages, injections, branch flows and losses |
 | Unbalanced faults | `unbalanced_fault` | Phase and sequence phasors, ground current |
 | Balanced three-phase power | `three_phase_power` | VA, W, var, power factor |
@@ -73,9 +73,9 @@ For only the calculation library, use `python -m pip install .` instead. The pro
 gridlab flow --load-percent 120 --table branches --csv branches.csv
 gridlab fault LL --bus 4 --z1 0.1j --z2 0.1j
 gridlab radial --distance-m 0 100 200
-gridlab cable --current-a 37 --xlsx cable.xlsx
-gridlab relay --up-tms 0.21 --xlsx relay.xlsx
-gridlab iec --xlsx feeder.xlsx
+gridlab cable --method B2 --material Al --insulation XLPE --xlsx cable.xlsx
+gridlab relay --up-tms 0.21 --add-relay NI 400 0.35 --xlsx relay.xlsx
+gridlab iec --edition 2026 --xlsx feeder.xlsx
 ```
 
 See the [CLI guide](docs/cli.md) for examples and output conventions. Existing output files are preserved.
@@ -149,9 +149,9 @@ Transformer loading: 75.0%
 - `R` and `X` are per-phase ohms per kilometre; `L` is one-way route length in kilometres.
 - Ideal capacitor-bank sizing assumes constant active power; it does not account for harmonics, detuning, voltage variation, or discrete bank steps.
 - Transformer loading is the ratio of supplied load kVA to nameplate rated kVA, not a thermal or overload study.
-- Cable screening only checks derated capacity and voltage drop for the listed wall-mounted PVC copper cases. Verify overload protection and short-circuit withstand independently.
-- Relay grading samples ideal curves. It cannot establish selectivity between samples or account for actual device tolerances.
-- The IEC example covers initial three-phase current for one source and transformer using the 2016 method. It does not implement the 2026 edition.
+- Cable screening only checks derated capacity and voltage drop for the listed multicore installations with three loaded conductors. Verify overload protection and short-circuit withstand independently.
+- Relay grading samples ideal curves for a common through-fault current. It cannot establish selectivity between samples or account for actual device tolerances.
+- The IEC 60909-0 study covers bolted three-phase faults with one supply, a network transformer and an equivalent feeder. Both editions share the equations for this subset. GridLab and the CLI default to 2026. The Python API retains 2016 unless you pass `edition=2026`.
 - The basic `fault_3ph` calculation assumes one source and a common voltage base. It excludes motor contributions, earth faults, peak duty and IEC 60909 corrections.
 - Validate inputs against actual equipment, installation method, temperature, conductor material, and governing standards.
 

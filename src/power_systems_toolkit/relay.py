@@ -1,5 +1,6 @@
-"""Ideal IEC inverse-time characteristics for two series overcurrent relays."""
+"""Ideal IEC inverse-time characteristics for series overcurrent relays."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 import math
 from typing import Literal
@@ -96,4 +97,25 @@ def relay_coordination(
         point(minimum_a),
         *(point(math.exp(log_min + i * step)) for i in range(1, samples - 1)),
         point(maximum_a),
+    )
+
+
+def relay_chain(
+    relays: Sequence[Relay],
+    minimum_a: float,
+    maximum_a: float,
+    required_s: float,
+    samples: int = 101,
+) -> tuple[tuple[GradingPoint, ...], ...]:
+    """Grade adjacent pairs ordered from the fault toward the source.
+
+    Series i compares relays[i] against relays[i + 1]. Every relay sees
+    the same downstream through-fault on a common primary current base.
+    A single positive interval is applied independently to each pair.
+    """
+    if len(relays) < 2 or any(not isinstance(r, Relay) for r in relays):
+        raise ValueError("Provide at least two Relay objects in downstream-to-upstream order")
+    return tuple(
+        relay_coordination(down, up, minimum_a, maximum_a, required_s, samples)
+        for down, up in zip(relays, relays[1:])
     )

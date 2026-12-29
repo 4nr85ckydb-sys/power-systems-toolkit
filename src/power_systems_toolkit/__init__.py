@@ -37,10 +37,10 @@ __all__ += [
 
 from .cable import CableCandidate, CableStudy, size_cable_3ph
 from .iec60909 import RadialCase, RadialStudy, iec60909_3ph
-from .relay import GradingPoint, Relay, relay_coordination
+from .relay import GradingPoint, Relay, relay_chain, relay_coordination
 
 __all__ += [
     "CableCandidate", "CableStudy", "size_cable_3ph",
     "RadialCase", "RadialStudy", "iec60909_3ph",
-    "GradingPoint", "Relay", "relay_coordination",
+    "GradingPoint", "Relay", "relay_chain", "relay_coordination",
 ]

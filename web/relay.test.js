@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { study, operate } = require("./relay.js");
+const { study, operate, chain } = require("./relay.js");
 
 const defaults = {
   min: 600, max: 4000, required: 0.3,
@@ -39,4 +39,29 @@ test("no pickup and reversed operation are both reported", () => {
 test("invalid current limits and settings stop the study", () => {
   for (const change of [{min: 4000}, {max: NaN}, {required: 0}, {downTms: -1}, {upPickup: Infinity}])
     assert.throws(() => study({...defaults, ...change}));
+});
+
+const relays = [
+  {curve: "NI", pickup: 200, tms: 0.1},
+  {curve: "NI", pickup: 300, tms: 0.2},
+  {curve: "NI", pickup: 400, tms: 0.3},
+];
+
+test("chain keeps two-relay behavior and checks every adjacent stage", () => {
+  const [a, b] = chain(relays, defaults);
+  assert.deepEqual(a.map(({pair, ...rest}) => rest), study(defaults));
+  assert.equal(b.length, 101);
+  assert.ok(b.every((r, i) => r.pair === 2 && r.current === a[i].current && r.down === a[i].up));
+  assert.ok(Math.abs(b[100].gap - 0.3645739254) < 1e-9);
+  assert.ok(!a[100].ok && b[100].ok);
+});
+
+test("an upstream stage can miss pickup or operate before its neighbor", () => {
+  const additional = {curve: "VI", pickup: 800, tms: 0.01};
+  const last = chain([...relays, additional], defaults).at(-1);
+  assert.equal(last[0].gap, null);
+  assert.equal(last.at(-1).check, "Backup first");
+  assert.throws(() => chain(relays.slice(0, 1), defaults));
+  assert.throws(() => chain([...relays, {...additional, pickup: 0}], defaults));
+  assert.throws(() => chain([...relays, {...additional, curve: "XX"}], defaults));
 });
