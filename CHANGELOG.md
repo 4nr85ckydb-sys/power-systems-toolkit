@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.0
+
+- Added native Excel export across GridLab and the Python CLI. Python reports use openpyxl. Browser reports work offline.
+- Added method C cable screening for eight PVC copper sizes, temperature and grouping factors, and a feeder drop budget.
+- Added an interactive relay curve comparison with missing pickup and grading interval checks.
+- Added radial LV maximum and minimum fault calculations using a subset of IEC 60909-0:2016, with a browser comparison against reference maximum currents.
+- Added cross-language tests, workbook readback, input validation and responsive browser checks.
+
 ## v0.5.0
 
 - Integrated GridLab with an interactive IEEE 14-bus diagram, branch inspection, voltage profile, demand sweep, fault phasors and CSV export.

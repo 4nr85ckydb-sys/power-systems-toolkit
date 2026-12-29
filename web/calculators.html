@@ -5,23 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Engineering calculators · GridLab</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studies.css">
   <link rel="stylesheet" href="calculators.css">
   <script src="calculators.js" defer></script>
 </head>
 <body>
-  <header>
-    <nav>
-      <strong>
-        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-          <rect width="36" height="36" rx="10" fill="#1161ee"/>
-          <path d="M4 19h6l4-10 6 18 5-13 2 5h5" stroke="white" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
-        </svg>
-        GridLab
-      </strong>
-      <span class="sub">Power Systems Toolkit</span>
-      <a class="return" href="index.html">← Network simulator</a>
-    </nav>
-  </header>
+  <header id="site-header"></header>
+  <script src="report.js"></script>
+  <script src="studies.js"></script>
   <main>
     <section class="heading">
       <div>
@@ -29,8 +20,9 @@
         <div class="muted">Edit the worked examples to see your results update.</div>
       </div>
       <div class="actions">
-        <button id="restore">Reset example</button>
-        <button id="save" class="primary" disabled>Export CSV</button>
+        <button id="restore">Reset</button>
+        <button id="save" class="primary" disabled>CSV</button>
+        <button id="xlsx" class="xlsx" disabled>Export Excel</button>
       </div>
     </section>
     <noscript>Enable JavaScript to run these calculators.</noscript>

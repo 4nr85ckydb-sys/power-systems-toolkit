@@ -25,7 +25,7 @@ node web/smoke.cjs
 ```
 
 The browser test checks four viewport sizes, edited demand, fault phasors,
-CSV download and navigation to the feeder example. Pass a deployed site
+CSV and Excel downloads, cable screening, relay grading and reference checks. Pass a deployed site
 URL as the final argument to check a deployment.
 
 ## Publish the static site

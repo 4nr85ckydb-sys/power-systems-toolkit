@@ -351,7 +351,7 @@ function pending() {
   for (const button of $("tabs").children) button.disabled = true;
   $("status").textContent = "Pending changes";
   $("status").className = "pending";
-  $("export").disabled = true;
+  $("xlsx").disabled = $("export").disabled = true;
   $("message").textContent = "Run to update the displayed results.";
 }
 function selectBus(i) {
@@ -405,18 +405,8 @@ $("scale").oninput = () => {
   $("pct").value = $("scale").value + "%";
   pending();
 };
-function table() {
-  const tabs = mode ? ["Currents", "Phasors", "Buses", "Branches"] : ["Buses", "Branches", "Load sweep"];
-  $("caption").textContent = {
-    Currents: "RMS fault currents at bus " + (selected + 1) + ". Ground current equals three times the zero-sequence current.",
-    Phasors: "Fault-point RMS phasors. Angles use the slack reference and are omitted at zero magnitude.",
-    Buses: "Positive net power indicates injection into the network.",
-    Branches: "Both terminal powers point into the branch. Their real parts add up to the active loss.",
-    "Load sweep": "Each row scales all edited base demands. Generator setpoints stay fixed and the slack balances the network.",
-  }[tab];
-  $("tabs").innerHTML = tabs
-    .map((t) => `<button aria-pressed="${tab === t}" class="${tab === t ? "active" : ""}">${t}</button>`)
-    .join("");
+function studyRows(tab) {
+  let rows;
   if (tab === "Buses")
     rows = [
       [
@@ -483,6 +473,22 @@ function table() {
     });
     rows = [["Load (%)", "Demand (MW)", "Loss (MW)", "Min V (pu)", "Lowest bus", "Iterations"], ...sweep];
   }
+  return rows;
+}
+
+function table() {
+  const tabs = mode ? ["Currents", "Phasors", "Buses", "Branches"] : ["Buses", "Branches", "Load sweep"];
+  $("caption").textContent = {
+    Currents: "RMS fault currents at bus " + (selected + 1) + ". Ground current equals three times the zero-sequence current.",
+    Phasors: "Fault-point RMS phasors. Angles use the slack reference and are omitted at zero magnitude.",
+    Buses: "Positive net power indicates injection into the network.",
+    Branches: "Both terminal powers point into the branch. Their real parts add up to the active loss.",
+    "Load sweep": "Each row scales all edited base demands. Generator setpoints stay fixed and the slack balances the network.",
+  }[tab];
+  $("tabs").innerHTML = tabs
+    .map((t) => `<button aria-pressed="${tab === t}" class="${tab === t ? "active" : ""}">${t}</button>`)
+    .join("");
+  rows = studyRows(tab);
   $("results").innerHTML = rows
     .map(
       (r, i) =>
@@ -541,7 +547,7 @@ function run() {
       " pu";
     profile();
     $("status").className = "";
-    $("export").disabled = false;
+    $("xlsx").disabled = $("export").disabled = false;
     dirty = false;
     $("message").textContent = "";
     controls();
@@ -574,6 +580,37 @@ function switchMode(m) {
 }
 $("load").onclick = () => switchMode(false);
 $("faults").onclick = () => switchMode(true);
+$("xlsx").onclick = () => {
+  const settings = [
+    ["Parameter", "Value", "Unit"],
+    ["System demand", Number($("scale").value), "%"],
+    ["Base", 100, "MVA"],
+    ["Iterations", flow.it, ""],
+    ["Maximum mismatch", flow.err, "pu"],
+    ["Study", "IEEE 14-bus, fixed bus types. Demand multiplier applies to base loads only.", ""],
+  ];
+  if (mode) {
+    settings.push(["Fault bus", selected + 1, ""], ["Fault type", kind, ""],
+      ["Method", "Separate sequence equivalents. Network tables represent prefault operation.", ""]);
+    ["R1", "X1", "R2", "X2", "R0", "X0", "Fault R", "Fault X"].forEach((key, i) => {
+      if (kind !== "LL" || (i !== 4 && i !== 5)) settings.push([key, params[i], "pu"]);
+    });
+  }
+  const sheets = [
+    {name: "Settings", rows: settings},
+    {name: "Base loads", rows: [
+      ["Bus", "Type", "MW", "Mvar", "Shunt Mvar at 1 pu", "Scheduled MW", "Voltage setpoint (pu)"],
+      ...data.map(([t,p,q,b,g,v], i) => [i+1, types[t], p, q, b, t === 2 ? g : "", t > 1 ? v : ""]),
+    ]},
+  ];
+  const tables = mode ? ["Currents", "Phasors", "Buses", "Branches"] : ["Buses", "Branches", "Load sweep"];
+  for (const name of tables) {
+    const rows = studyRows(name).map(row => row.map(v =>
+      typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v));
+    sheets.push({name, rows});
+  }
+  window.downloadReport(mode ? "IEEE 14 " + kind : "IEEE 14 load flow", sheets);
+};
 $("export").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(

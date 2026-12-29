@@ -120,13 +120,13 @@ function setup() {
   const save = get("save");
   const drafts = new Map();
   const choices = Object.keys(studies);
-  let key, study, csv;
+  let key, study, csv, report;
 
   function refresh() {
     const fields = [...inputs.querySelectorAll("input")];
     drafts.set(key, fields.map((el) => el.value));
     const values = fields.map((el) => el.valueAsNumber);
-    save.disabled = true;
+    get("xlsx").disabled = save.disabled = true;
     answer.replaceChildren();
     let results;
     try {
@@ -148,7 +148,11 @@ function setup() {
       ...results.map(([label, unit, x]) => [study.name, "Result", label, unit, x]),
     ];
     csv = rows.map((row) => row.join(",")).join("\r\n") + "\r\n";
-    save.disabled = false;
+    report = [
+      { name: "Calculation", rows },
+      { name: "Method", rows: [["Study", "Details"], ["Equation", study.formula], ["Scope", study.scope]] },
+    ];
+    get("xlsx").disabled = save.disabled = false;
   }
 
   function show() {
@@ -192,6 +196,7 @@ function setup() {
     drafts.delete(key);
     show();
   };
+  get("xlsx").onclick = () => window.downloadReport(study.name, report);
   save.onclick = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));

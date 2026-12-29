@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Relay coordination · GridLab</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studies.css">
+  <link rel="stylesheet" href="relay.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main>
+    <section class="heading">
+      <div>
+        <h1>Relay coordination</h1>
+        <div class="muted">Compare two inverse-time overcurrent elements on a radial feeder.</div>
+      </div>
+      <div class="actions">
+        <button id="reset">Reset example</button>
+        <button id="export" class="xlsx" disabled>Export Excel</button>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to calculate relay timing.</noscript>
+    <div class="relay-grid">
+      <section class="panel">
+        <div class="top"><h2>Relay settings</h2><span class="muted">Primary RMS</span></div>
+        <form id="relay-inputs">
+          <fieldset>
+            <legend>Downstream · primary</legend>
+            <label class="wide">IEC curve
+              <select name="downCurve">
+                <option value="NI">Normal inverse</option>
+                <option value="VI">Very inverse</option>
+                <option value="EI">Extremely inverse</option>
+              </select>
+            </label>
+            <label>Pickup (A)<input name="downPickup" type="number" step="any" value="200" required></label>
+            <label>Time multiplier<input name="downTms" type="number" step="any" value="0.1" required></label>
+          </fieldset>
+          <fieldset>
+            <legend>Upstream · backup</legend>
+            <label class="wide">IEC curve
+              <select name="upCurve">
+                <option value="NI">Normal inverse</option>
+                <option value="VI">Very inverse</option>
+                <option value="EI">Extremely inverse</option>
+              </select>
+            </label>
+            <label>Pickup (A)<input name="upPickup" type="number" step="any" value="300" required></label>
+            <label>Time multiplier<input name="upTms" type="number" step="any" value="0.2" required></label>
+          </fieldset>
+          <fieldset>
+            <legend>Through-fault range</legend>
+            <label>Minimum (A)<input name="min" type="number" step="any" value="600" required></label>
+            <label>Maximum (A)<input name="max" type="number" step="any" value="4000" required></label>
+            <label class="wide">Required grading interval (s)<input name="required" type="number" step="any" value="0.3" required></label>
+          </fieldset>
+          <div id="problem" role="alert"></div>
+        </form>
+      </section>
+      <section class="panel">
+        <div class="top"><h2>Time–current curves</h2><span class="muted">Log scales</span></div>
+        <div id="overview" role="status"></div>
+        <div id="chart"></div>
+        <div class="curve-key">
+          <span>Downstream</span><span>Upstream</span><span>Below target</span><span>No pickup</span>
+        </div>
+        <div id="probe">
+          <label for="sample">Inspect sample <output id="amps" for="sample"></output>
+            <input type="range" id="sample" min="0" max="100" value="100" step="1">
+          </label>
+          <div id="reading" aria-live="polite"></div>
+        </div>
+        <p class="muted" id="bounds"></p>
+      </section>
+    </div>
+    <section class="panel" id="samples">
+      <div class="top">
+        <h2>Grading checks</h2>
+        <label><input type="checkbox" id="issues"> Issues only</label>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Grading samples">
+        <table>
+          <thead><tr><th>Current (A)</th><th>Downstream (s)</th><th>Upstream (s)</th><th>Gap (s)</th><th>Check</th></tr></thead>
+          <tbody id="checks"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel" id="method-note">
+      <h2>Reading the study</h2>
+      <p>Both relays see the same steady current. Each ideal time is TMS × β / [(I / pickup)<sup>α</sup> − 1].
+        The gap is upstream time minus downstream time. A negative gap means the backup operates first.
+        At or below either pickup the corresponding element has no operating time and grading cannot be confirmed.</p>
+      <p>The example deliberately falls just short at 4,000 A. Compare the unrounded gap with 0.3 s,
+        then try 0.21 for the upstream multiplier. The interval is illustrative. Account for breaker clearing,
+        relay tolerances and safety allowances in your own interval.</p>
+      <p>Checks cover 101 logarithmically spaced currents including the endpoints. Crossings can occur between
+        samples. Actual relays may have minimum operating times, different start thresholds, instantaneous stages,
+        CT errors and saturation. The curves omit these effects.</p>
+      <p>References ·
+        <a href="https://library.e.abb.com/public/b22ec718635f225cc1257b130056cc6a/REF601_IEC_UM_1MDU07204-YN_ENc.pdf#page=32">ABB REF601 curve constants</a>
+        · <a href="https://library.e.abb.com/public/eccfd9ab4d23ca1dc125795f0042c8db/DAHandbook_Section_08p02_Relay_Coordination_757285_ENa.pdf">ABB relay coordination handbook</a>
+      </p>
+    </section>
+    <footer>Educational model · Have a protection engineer verify settings before use.</footer>
+  </main>
+  <script src="report.js"></script>
+  <script src="studies.js"></script>
+  <script src="relay.js"></script>
+</body>
+</html>

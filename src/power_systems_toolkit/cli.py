@@ -4,12 +4,17 @@ import argparse
 import cmath
 import csv
 import math
+from dataclasses import asdict
 import sys
 from contextlib import nullcontext
 
 from ._ieee14 import BASE_MVA, BRANCHES, buses
 from .load_flow import solve_load_flow
 from .short_circuit import fault_3ph, source_impedance_ohm, transformer_impedance_ohm
+from .cable import size_cable_3ph
+from .iec60909 import iec60909_3ph
+from .relay import Relay, relay_coordination
+from .report import write_report
 from .unbalanced import unbalanced_fault
 
 
@@ -83,6 +88,56 @@ def _radial(args):
     return rows
 
 
+def _additional(args):
+    params = {k: v for k, v in vars(args).items() if k not in ("study", "csv", "xlsx")}
+    if args.study == "cable":
+        result = size_cable_3ph(**params)
+        return [dict(**asdict(c), selected=c.area_mm2 == result.selected_mm2)
+                for c in result.candidates]
+    if args.study == "relay":
+        points = relay_coordination(
+            Relay(args.down_curve, args.down_a, args.down_tms),
+            Relay(args.up_curve, args.up_a, args.up_tms),
+            args.minimum_a, args.maximum_a, args.required_s,
+        )
+        return [dict(**asdict(p), gap_s=p.gap_s, meets_margin=p.meets_margin) for p in points]
+    result = iec60909_3ph(**params)
+    return [
+        dict(case=name, c=case.c, kt=case.kt, bus_ka=case.bus_ka, feeder_ka=case.feeder_ka)
+        for name, case in [("Maximum", result.maximum), ("Minimum", result.minimum)]
+    ]
+
+
+def _study_options(studies):
+    def options(name, description, **defaults):
+        parser = studies.add_parser(name, help=description, description=description)
+        for key, value in defaults.items():
+            parser.add_argument("--" + key.replace("_", "-"), default=value, type=type(value),
+                                help=f"example default {value}")
+        return parser
+
+    cable = options(
+        "cable", "Method C PVC copper, three loaded conductors. Current and drop screen.",
+        current_a=37.0, voltage_v=400.0, length_m=100.0, power_factor=0.9,
+        ambient_c=40, circuits=2, max_drop_percent=3.0,
+    )
+    relay = options(
+        "relay", "Two inverse-time relays. Sampled gaps in seconds, primary amperes.",
+        down_a=200.0, up_a=300.0, down_tms=0.1, up_tms=0.2,
+        minimum_a=600.0, maximum_a=4000.0, required_s=0.3,
+    )
+    for side in ("down", "up"):
+        relay.add_argument(f"--{side}-curve", choices=("NI", "VI", "EI"), default="NI")
+    iec = options(
+        "iec", "IEC 60909-0:2016 example. Single-source three-phase radial LV faults.",
+        voltage_v=400.0, supply_kv=20.0, max_ka=10.0, min_ka=8.0, r_over_x=0.1,
+        rated_lv_v=410.0, rated_kva=630.0, uk_percent=4.0, loss_kw=6.5,
+        length_m=10.0, r20_ohm_km=0.0385, x_ohm_km=0.0395,
+        end_temp_c=160.0, tolerance_percent=6,
+    )
+    return cable, relay, iec
+
+
 def _report(rows, destination):
     fields = list(rows[0])
     if destination is not None:
@@ -97,7 +152,7 @@ def _report(rows, destination):
     table = [fields]
     for row in rows:
         table.append([
-            str(value) if isinstance(value, (int, str)) else f"{value:.6f}"
+            "No pickup" if value is None else (str(value) if isinstance(value, (int, str)) else f"{value:.6f}")
             for value in row.values()
         ])
     widths = [max(map(len, column)) for column in zip(*table)]
@@ -117,8 +172,10 @@ def main(argv=None):
         "radial", help="bolted three-phase faults along a radial feeder",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    for study in (flow, fault, radial):
-        study.add_argument("--csv", metavar="PATH", help="new CSV file or - for stdout")
+    for study in (flow, fault, radial, *_study_options(studies)):
+        output = study.add_mutually_exclusive_group()
+        output.add_argument("--xlsx", metavar="PATH", help="new Excel snapshot (.xlsx)")
+        output.add_argument("--csv", metavar="PATH", help="new CSV file or - for stdout")
     for study in (flow, fault):
         study.add_argument(
             "--load-percent", type=float, default=100, help="scale demand, 50 to 150 (default 100)"
@@ -148,7 +205,11 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     try:
-        rows = _radial(args) if args.study == "radial" else _flow(args)
-        _report(rows, args.csv)
+        run = {"radial": _radial, "flow": _flow, "fault": _flow}.get(args.study, _additional)
+        rows = run(args)
+        if args.xlsx is not None:
+            write_report(args.xlsx, args.study, vars(args), rows)
+        else:
+            _report(rows, args.csv)
     except (ValueError, ArithmeticError, RuntimeError, OSError) as error:
         parser.error(str(error))

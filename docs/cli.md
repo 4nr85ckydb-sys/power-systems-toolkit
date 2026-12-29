@@ -58,3 +58,29 @@ and 4.745 kA at 200 m. Use `gridlab radial --help` for all options.
 
 See [radial model limits](short_circuit_analysis.md). These are educational
 calculations. Independently verify inputs and results before engineering use.
+
+## Excel reports and additional studies
+
+Use one output option per run. All six commands accept `--xlsx NAME.xlsx`.
+Reports are fixed snapshots with Results, Inputs and Report notes sheets.
+Rerun a study to recalculate. Excel and CSV exports refuse existing filenames.
+
+```sh
+gridlab flow --load-percent 125 --xlsx buses.xlsx
+gridlab cable --ambient-c 40 --circuits 2 --max-drop-percent 3 --xlsx cable.xlsx
+gridlab relay --down-curve NI --up-curve NI --up-tms 0.21 --xlsx grading.xlsx
+gridlab iec --length-m 10 --xlsx fault-levels.xlsx
+```
+
+Defaults reproduce the educational examples. Consult each command's
+`--help` for the input flags. Replace every example value with verified
+study data when comparing cases.
+
+- [Cable sizing](cable.md) checks current and feeder voltage drop for eight
+  method C candidates. If every selected flag is false, none passed both checks.
+- [Relay coordination](relay.md) uses NI (normal), VI (very) or EI (extremely)
+  inverse curves. A blank exported time means no pickup. The gap is unavailable
+  if either relay fails to pick up.
+- [IEC 60909](iec60909.md) returns the voltage and transformer factors plus
+  initial symmetrical currents at both locations. The browser also compares
+  maximum currents with reference values and a user-defined absolute tolerance.

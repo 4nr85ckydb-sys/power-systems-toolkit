@@ -6,31 +6,10 @@
   /><meta name="description" content="Explore the IEEE 14-bus network, compare demand scenarios, solve faults and check feeder calculations in your browser.">
   <title>GridLab · Power Systems Toolkit</title>
   <link rel="stylesheet" href="style.css" />
-  <header>
-    <nav>
-      <strong
-        ><svg width="36" height="36" viewBox="0 0 36 36">
-          <rect width="36" height="36" rx="10" fill="#1161ee" />
-          <path
-            d="M4 19h6l4-10 6 18 5-13 2 5h5"
-            stroke="white"
-            stroke-width="2.6"
-            stroke-linejoin="round"
-            fill="none"
-          /></svg
-        >GridLab</strong
-      ><span class="sub">Power Systems Toolkit</span
-      ><a href="calculators.html" data-icon="meter">Calculators</a>
-      <button id="guide" data-icon="book">Guide</button
-      ><a
-        href="https://github.com/4nr85ckydb-sys/power-systems-toolkit"
-        target="_blank"
-        rel="noopener"
-        data-icon="git"
-        >GitHub</a
-      >
-    </nav>
-  </header>
+  <link rel="stylesheet" href="studies.css">
+  <header id="site-header"></header>
+  <script src="report.js"></script>
+  <script src="studies.js"></script>
   <main>
     <noscript>Enable JavaScript to run GridLab locally.</noscript>
     <section class="heading">
@@ -42,7 +21,8 @@
       </div>
       <div class="actions">
         <button id="reset" data-icon="reset">Reset</button
-        ><button id="export" data-icon="download">Export CSV</button>
+        ><button id="export" data-icon="download">CSV</button>
+        <button id="xlsx" class="xlsx" disabled>Export Excel</button>
       </div>
     </section>
     <section id="metrics"></section>
@@ -171,7 +151,7 @@
     reduces the available fault current.</p>
     <p>
       Zoom with + and −, drag to pan and press the percentage to fit. CSV
-      exports the active results table. Reset restores the benchmark.
+      exports the active table. Excel includes inputs and all tables for the current study. Reset restores the benchmark.
     </p>
     <p>
       Based on PYPOWER case14. No generator limit switching, protection

@@ -1,7 +1,7 @@
 # AC load flow and unbalanced faults
 
 Install with `python -m pip install -e ".[dev]"` and run the examples from the
-repository root. NumPy is the only runtime dependency. PYPOWER and SciPy
+repository root. NumPy powers the calculations and openpyxl writes reports. PYPOWER and SciPy
 provide an independent load-flow reference during testing.
 
 ## Load flow

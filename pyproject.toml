@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "power-systems-toolkit"
-version = "0.5.0"
+version = "0.6.0"
 description = "Transparent, tested Python calculations for power systems engineering."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24"]
+dependencies = ["numpy>=1.24", "openpyxl>=3.1"]
 license = "MIT"
 license-files = ["LICENSE", "web/NOTICE.txt"]
 authors = [{ name = "Project contributors" }]
